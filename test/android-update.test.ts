@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { api } from '../src/core/api';
 import { useApp } from '../src/store/app';
 
+vi.mock('../src/core/app-update-events', () => ({ listenAppUpdateProgress: async () => () => {} }));
 vi.mock('../src/core/platform', () => ({ isAndroid: true, isWindows: false, isLinux: false }));
 vi.mock('../src/core/api', async original => {
   const actual = await original<typeof import('../src/core/api')>();
@@ -11,7 +12,7 @@ vi.mock('../src/core/api', async original => {
   } };
 });
 const initial = useApp.getInitialState();
-const offer = { version: '0.3.0', url: 'https://github.com/example/app/releases/download/v0.3.0/app.apk', sha256: 'a'.repeat(64) };
+const offer = { version: '0.3.0', notes: null, url: 'https://github.com/example/app/releases/download/v0.3.0/app.apk', sha256: 'a'.repeat(64) };
 beforeEach(() => { vi.resetAllMocks(); useApp.setState({ ...initial, persistenceFrozen: true, updateInfo: offer }); });
 afterEach(() => useApp.setState(initial));
 
@@ -25,6 +26,7 @@ it('安装权限拒绝后恢复按钮，并提示安装环节失败', async () =
   vi.mocked(api.downloadAppUpdate).mockResolvedValue('/cache/updates/update.apk');
   vi.mocked(api.openDownloadedUpdate).mockRejectedValue(new Error('未允许安装应用'));
   await useApp.getState().downloadUpdate();
+  await useApp.getState().installUpdate();
   expect(useApp.getState().downloadingUpdate).toBe(false);
   expect(useApp.getState().updateInfo).toEqual(offer);
   expect(useApp.getState().toast?.text).toBe('无法安装更新：未允许安装应用');

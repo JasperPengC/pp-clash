@@ -831,7 +831,6 @@ input, textarea, [contenteditable='true'], pre, code, .selectable, [data-selecta
   pointer-events: auto;
 }
 .desktop-main > .page-anim { padding-top: 16px; }
-.desktop-main > .update-banner { margin-top: 12px; }
 /* 只有右侧实际存在窗口按钮时才预留安全区，页头继续对齐正文。 */
 .window-shell:has(> .win-window-controls) {
   --window-controls-inset: var(--workspace-inset);

@@ -12,6 +12,14 @@ pub struct UpdateInfo {
     pub notes: Option<String>,
     pub url: String,
     pub sha256: Option<String>,
+    pub release_url: Option<String>,
+    pub published_at: Option<String>,
+    pub size: Option<u64>,
+}
+
+fn release_notes(release: &serde_json::Value) -> Option<String> {
+    release.get("body").and_then(|value| value.as_str())
+        .filter(|value| !value.trim().is_empty()).map(str::to_owned)
 }
 
 fn android_asset_matches(name: &str, arch: &str) -> bool {
@@ -22,6 +30,27 @@ fn android_asset_matches(name: &str, arch: &str) -> bool {
         "x86_64" => name.contains("android-x86_64-"),
         _ => false,
     }
+}
+
+fn release_asset<'a>(assets: &'a [serde_json::Value], target: &str, arch: &str) -> Option<(&'a str, &'a str, &'a serde_json::Value)> {
+    let aliases: &[&str] = match arch {
+        "x86_64" => &["x86_64", "amd64", "x64"],
+        "aarch64" => &["aarch64", "arm64"],
+        _ => return None,
+    };
+    let candidates = || assets.iter().filter_map(|asset| {
+        Some((asset.get("name")?.as_str()?, asset.get("browser_download_url")?.as_str()?, asset))
+    }).filter(|(name, _, _)| name.to_ascii_lowercase().ends_with(&target.to_ascii_lowercase()))
+        .filter(|(name, _, _)| {
+            if target == ".apk" { return android_asset_matches(name, arch); }
+            let name = name.to_ascii_lowercase();
+            let stem = &name[..name.len() - target.len()];
+            let matches = |alias: &str| stem.ends_with(&format!("-{alias}")) || stem.contains(&format!("-{alias}-"));
+            aliases.iter().any(|alias| matches(alias)) || (target == ".dmg" && matches("universal"))
+        });
+    candidates().find(|(name, _, _)| !name.to_ascii_lowercase().contains("sha256")
+        && (target != ".exe" || name.to_ascii_lowercase().contains("setup")))
+        .or_else(|| candidates().next())
 }
 
 fn numeric_version(v: &str) -> Vec<u64> {
@@ -105,12 +134,87 @@ pub async fn check_app_update(
         notes,
         url: url.to_string(),
         sha256,
+        release_url: body.get("releaseUrl").and_then(|value| value.as_str()).map(str::to_owned),
+        published_at: body.get("publishedAt").and_then(|value| value.as_str()).map(str::to_owned),
+        size: body.get("size").and_then(|value| value.as_u64()),
     }))
 }
 
 #[cfg(test)]
 mod tests {
     use super::{is_newer, android_asset_matches};
+
+    fn assets(names: &[&str]) -> Vec<serde_json::Value> {
+        names.iter().map(|name| serde_json::json!({
+            "name": name, "browser_download_url": format!("https://github.com/example/app/releases/download/v0.2.4/{name}"),
+        })).collect()
+    }
+
+    #[test]
+    fn release_selection_matches_each_desktop_architecture_regardless_of_asset_order() {
+        let mut release = assets(&[
+            "PP_Clash-0.2.4-macos-aarch64.dmg", "PP_Clash-0.2.4-macos-x86_64.dmg",
+            "PP_Clash-0.2.4-windows-arm64-setup.exe", "PP_Clash-0.2.4-windows-amd64-setup.exe",
+            "PP_Clash-0.2.4-linux-arm64.AppImage", "PP_Clash-0.2.4-linux-amd64.AppImage",
+        ]);
+        for _ in 0..2 {
+            for (target, arch, expected) in [
+                (".dmg", "x86_64", "PP_Clash-0.2.4-macos-x86_64.dmg"),
+                (".dmg", "aarch64", "PP_Clash-0.2.4-macos-aarch64.dmg"),
+                (".exe", "x86_64", "PP_Clash-0.2.4-windows-amd64-setup.exe"),
+                (".exe", "aarch64", "PP_Clash-0.2.4-windows-arm64-setup.exe"),
+                (".AppImage", "x86_64", "PP_Clash-0.2.4-linux-amd64.AppImage"),
+                (".AppImage", "aarch64", "PP_Clash-0.2.4-linux-arm64.AppImage"),
+            ] {
+                let selected = super::release_asset(&release, target, arch).unwrap();
+                assert_eq!(selected.0, expected, "{target} {arch}");
+                assert!(selected.1.ends_with(expected));
+            }
+            release.reverse();
+        }
+    }
+
+    #[test]
+    fn release_selection_never_falls_back_to_a_different_or_unspecified_architecture() {
+        for (target, names) in [
+            (".dmg", vec!["PP_Clash-macos-aarch64.dmg", "PP_Clash-macos.dmg"]),
+            (".exe", vec!["PP_Clash-windows-arm64-setup.exe", "PP_Clash-setup.exe"]),
+            (".AppImage", vec!["PP_Clash-linux-arm64.AppImage", "PP_Clash.AppImage"]),
+        ] {
+            assert!(super::release_asset(&assets(&names), target, "x86_64").is_none(), "{target}");
+        }
+        assert!(super::release_asset(&assets(&["PP_Clash-macos-x86_64.dmg"]), ".dmg", "riscv64").is_none());
+    }
+
+    #[test]
+    fn release_selection_supports_architecture_aliases_and_safe_windows_fallback() {
+        for name in ["PP_Clash-Windows-X64-setup.exe", "PP_Clash-windows-x86_64-setup.exe", "PP_Clash-windows-amd64-setup.exe"] {
+            assert_eq!(super::release_asset(&assets(&[name]), ".exe", "x86_64").unwrap().0, name);
+        }
+        for name in ["PP_Clash-linux-aarch64.AppImage", "PP_Clash-linux-arm64.AppImage"] {
+            assert_eq!(super::release_asset(&assets(&[name]), ".AppImage", "aarch64").unwrap().0, name);
+        }
+        let release = assets(&["PP_Clash-windows-arm64-setup.exe", "PP_Clash-windows-amd64.exe"]);
+        assert_eq!(super::release_asset(&release, ".exe", "x86_64").unwrap().0, "PP_Clash-windows-amd64.exe");
+        assert!(super::release_asset(&assets(&["PP_Clash-x64debug.exe", "PP_Clash-arm64ec.exe"]), ".exe", "x86_64").is_none());
+    }
+
+    #[test]
+    fn release_selection_keeps_android_abi_and_macos_universal_support() {
+        let android = assets(&["ppclash-android-x86_64-v0.2.4.apk", "ppclash-android-arm64-v8a-v0.2.4.apk"]);
+        assert_eq!(super::release_asset(&android, ".apk", "aarch64").unwrap().0, "ppclash-android-arm64-v8a-v0.2.4.apk");
+        let universal = assets(&["PP_Clash-macos-universal.dmg"]);
+        assert!(super::release_asset(&universal, ".dmg", "x86_64").is_some());
+        assert!(super::release_asset(&universal, ".dmg", "aarch64").is_some());
+        assert!(super::release_asset(&universal, ".dmg", "riscv64").is_none());
+    }
+
+    #[test]
+    fn release_notes_keep_the_entire_body() {
+        let notes = format!("## 更新说明\n{}\n最后一条重要修复", "完整说明".repeat(200));
+        let release = serde_json::json!({ "body": notes });
+        assert_eq!(super::release_notes(&release).unwrap(), notes);
+    }
 
     #[test]
     fn android_release_matches_device_abi() {
@@ -132,44 +236,18 @@ mod tests {
     }
 }
 
-/// 下载更新包到临时目录；有 sha256 时做校验。返回本地路径。
+/// 流式下载更新包到临时目录，SHA-256 校验通过后返回本地路径。
 #[cfg(desktop)]
 #[tauri::command]
 pub async fn download_app_update(
+    app: tauri::AppHandle,
     url: String,
     sha256: Option<String>,
+    download_id: String,
 ) -> Result<String, String> {
     if !url.starts_with("http://") && !url.starts_with("https://") {
         return Err("更新地址必须是 http(s) 链接".to_string());
     }
-    let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(300))
-        .user_agent("PP-Clash")
-        .build()
-        .map_err(|e| format!("创建下载客户端失败：{e}"))?;
-    let resp = client
-        .get(&url)
-        .send()
-        .await
-        .map_err(|e| format!("下载更新失败：{e}"))?;
-    if !resp.status().is_success() {
-        return Err(format!("下载更新返回 HTTP {}", resp.status()));
-    }
-    let bytes = resp
-        .bytes()
-        .await
-        .map_err(|e| format!("读取更新包失败：{e}"))?;
-    if bytes.len() > 300 * 1024 * 1024 {
-        return Err("更新包超过 300MB".to_string());
-    }
-    if let Some(expected) = sha256 {
-        use sha2::{Digest, Sha256};
-        let actual = format!("{:x}", Sha256::digest(&bytes));
-        if actual != expected.trim().to_ascii_lowercase() {
-            return Err("更新包校验失败（sha256 不匹配）".to_string());
-        }
-    }
-
     let name = url
         .split('?')
         .next()
@@ -185,11 +263,14 @@ pub async fn download_app_update(
         .extension()
         .and_then(|e| e.to_str())
         .unwrap_or("");
-    if !matches!(ext, "dmg" | "exe" | "msi" | "zip") {
+    if !matches!(ext, "dmg" | "exe" | "msi" | "zip" | "AppImage") {
         return Err("更新包格式不受支持".to_string());
     }
-    let dest = std::env::temp_dir().join(format!("PP-Clash-update-{safe}"));
-    std::fs::write(&dest, &bytes).map_err(|e| format!("写入更新包失败：{e}"))?;
+    let client = reqwest::Client::builder().timeout(Duration::from_secs(300)).user_agent("PP-Clash")
+        .build().map_err(|e| format!("创建下载客户端失败：{e}"))?;
+    let directory = std::env::temp_dir().join("PP-Clash-updates");
+    let dest = crate::update_download::download_verified(&client, &url, &directory, &safe,
+        sha256.as_deref().unwrap_or(""), |progress| crate::update_download::report_progress(&app, &download_id, progress)).await?;
     Ok(dest.display().to_string())
 }
 
@@ -203,7 +284,7 @@ pub fn open_downloaded_update(path: String) -> Result<(), String> {
         .and_then(|e| e.to_str())
         .unwrap_or("")
         .to_ascii_lowercase();
-    if !matches!(ext.as_str(), "dmg" | "exe" | "msi" | "zip") {
+    if !matches!(ext.as_str(), "dmg" | "exe" | "msi" | "zip" | "appimage") {
         return Err("不支持的更新包格式".to_string());
     }
     if !p.is_file() {
@@ -211,25 +292,41 @@ pub fn open_downloaded_update(path: String) -> Result<(), String> {
     }
     #[cfg(target_os = "windows")]
     {
-        crate::platform::command("cmd")
+        let status = crate::platform::command("cmd")
             .args(["/C", "start", "", &path])
             .status()
             .map_err(|e| format!("打开更新包失败：{e}"))?;
+        if !status.success() { return Err("系统未能打开安装器，请重试".into()); }
         return Ok(());
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "macos")]
     {
-        crate::platform::command("open")
+        let status = crate::platform::command("open")
             .arg(&path)
             .status()
             .map_err(|e| format!("打开更新包失败：{e}"))?;
+        if !status.success() { return Err("系统未能打开安装器，请重试".into()); }
+        Ok(())
+    }
+    #[cfg(target_os = "linux")]
+    {
+        if ext == "appimage" {
+            use std::os::unix::fs::PermissionsExt;
+            let mut permissions = std::fs::metadata(&p).map_err(|e| e.to_string())?.permissions();
+            permissions.set_mode(permissions.mode() | 0o100);
+            std::fs::set_permissions(&p, permissions).map_err(|e| e.to_string())?;
+            crate::platform::command(&path).spawn().map_err(|e| format!("打开更新包失败：{e}"))?;
+        } else {
+            let status = crate::platform::command("xdg-open").arg(&path).status().map_err(|e| format!("打开更新包失败：{e}"))?;
+            if !status.success() { return Err("系统未能打开安装器，请重试".into()); }
+        }
         Ok(())
     }
 }
 
 /// 内置 GitHub Releases 更新检查。
 ///
-/// 只查最新正式 Release，按当前平台选择 dmg / exe / msi；
+/// 只查最新正式 Release，按当前平台和 CPU 架构选择安装包；
 /// 优先使用 GitHub 提供的 asset digest，其次读取发布里的 SHA256SUMS.txt。
 #[tauri::command]
 pub async fn check_github_update(
@@ -275,10 +372,7 @@ pub async fn check_github_update(
     if !cfg!(target_os = "android") && !is_newer(tag, &current_version) {
         return Ok(None);
     }
-    let notes = release
-        .get("body")
-        .and_then(|v| v.as_str())
-        .map(|s| s.chars().take(600).collect::<String>());
+    let notes = release_notes(&release);
     let assets = release
         .get("assets")
         .and_then(|v| v.as_array())
@@ -293,33 +387,10 @@ pub async fn check_github_update(
     } else {
         ".AppImage"
     };
-    let asset = assets
-        .iter()
-        .filter_map(|a| {
-            let name = a.get("name")?.as_str()?;
-            let url = a.get("browser_download_url")?.as_str()?;
-            Some((name, url, a))
-        })
-        .filter(|(name, _, _)| name.to_ascii_lowercase().ends_with(&target.to_ascii_lowercase()))
-        .filter(|(name, _, _)| target != ".apk" || android_asset_matches(name, std::env::consts::ARCH))
-        .find(|(name, _, _)| {
-            !name.to_ascii_lowercase().contains("sha256")
-                && (target != ".exe" || name.to_ascii_lowercase().contains("setup"))
-        })
-        .or_else(|| {
-            assets
-                .iter()
-                .filter_map(|a| {
-                    let name = a.get("name")?.as_str()?;
-                    let url = a.get("browser_download_url")?.as_str()?;
-                    Some((name, url, a))
-                })
-                .find(|(name, _, _)| name.to_ascii_lowercase().ends_with(&target.to_ascii_lowercase())
-                    && (target != ".apk" || android_asset_matches(name, std::env::consts::ARCH)))
-        });
+    let asset = release_asset(&assets, target, std::env::consts::ARCH);
     let Some((asset_name, url, asset)) = asset else {
         if target == ".apk" { return Err("正式发布中暂无适配本机的 Android 安装包".into()); }
-        return Err(format!("Release 里没有找到 {target} 安装包"));
+        return Err(format!("Release 里没有找到适配本机 {} 架构的 {target} 安装包", std::env::consts::ARCH));
     };
     if !is_newer(tag, &current_version) { return Ok(None); }
     let mut sha256 = asset
@@ -357,5 +428,8 @@ pub async fn check_github_update(
         notes,
         url: url.to_string(),
         sha256,
+        release_url: release.get("html_url").and_then(|value| value.as_str()).map(str::to_owned),
+        published_at: release.get("published_at").and_then(|value| value.as_str()).map(str::to_owned),
+        size: asset.get("size").and_then(|value| value.as_u64()),
     }))
 }

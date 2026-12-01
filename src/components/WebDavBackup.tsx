@@ -3,7 +3,7 @@ import { api, type WebDavBackupPreview, type WebDavCredentialChange, type WebDav
 import { webdavService, type WebDavBackupHistory, type WebDavBackupStatus } from '../core/webdav-service';
 import { isAndroid } from '../core/platform';
 import { useApp } from '../store/app';
-import { Dialog } from './Dialog';
+import { Dialog, DialogBody } from './Dialog';
 import { EmptyState, FormRow, ReadError, Select } from './ui';
 import { IconChevronRight, IconRefresh, IconX } from './icons';
 import './webdav-backup.css';
@@ -29,7 +29,7 @@ export function WebDavBackup({ mobile = false }: { mobile?: boolean }) {
   const [open, setOpen] = useState(false);
   const [blocked, setBlocked] = useState(false);
   if (mobile || isAndroid) return <><button type="button" className="android-setting-row android-settings-link" onClick={() => setOpen(true)}><span>WebDAV 云备份</span><IconChevronRight size={16} /></button>
-    {open && <Dialog className="android-webdav-dialog" labelledBy="android-webdav-title" busy={blocked} onDismiss={() => { if (!blocked) setOpen(false); }}><div className="modal-head"><h3 id="android-webdav-title">WebDAV 云备份</h3><button type="button" className="btn btn-ghost" aria-label="关闭云备份" disabled={blocked} onClick={() => setOpen(false)}><IconX size={18} /></button></div><div className="android-webdav-content"><SavedBackupForm onBusyChange={setBlocked} /></div></Dialog>}</>;
+    {open && <Dialog className="android-webdav-dialog" labelledBy="android-webdav-title" busy={blocked} onDismiss={() => { if (!blocked) setOpen(false); }}><div className="modal-head"><h3 id="android-webdav-title">WebDAV 云备份</h3><button type="button" className="btn btn-ghost" aria-label="关闭云备份" disabled={blocked} onClick={() => setOpen(false)}><IconX size={18} /></button></div><DialogBody className="android-webdav-content"><SavedBackupForm onBusyChange={setBlocked} /></DialogBody></Dialog>}</>;
   return <SavedBackupForm />;
 }
 

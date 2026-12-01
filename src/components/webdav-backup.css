@@ -17,7 +17,7 @@
 .dav-filename { overflow-wrap:anywhere; font-size:var(--type-meta); color:var(--text-secondary); margin:10px 0; }.dav-restore-summary { display:flex; flex-direction:column; gap:8px; margin:12px 0; font-size:var(--type-body); }.dav-unlock { display:flex; flex-direction:column; gap:8px; font-size:var(--type-label); }
 @media(max-width:850px) { .dav-actions { flex-wrap:wrap; } }
 @media(max-width:600px) { .dav-secret { justify-content:flex-start; } }
-.android-window .android-webdav-dialog { display:flex; flex-direction:column; max-height:calc(100dvh - var(--android-ime-height,0px) - 48px); }
+.android-window .android-webdav-dialog { display:flex; flex-direction:column; }
 .android-webdav-content { overflow:auto; min-height:0; overscroll-behavior:contain; }
 .android-window .dav-heading { flex-wrap:wrap; gap:8px; }
 .android-window .dav-row { flex-wrap:wrap; }

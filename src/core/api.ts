@@ -135,6 +135,9 @@ export interface AppUpdateInfo {
   notes: string | null;
   url: string;
   sha256: string | null;
+  releaseUrl?: string | null;
+  publishedAt?: string | null;
+  size?: number | null;
 }
 
 export interface KernelReleaseInfo {
@@ -565,9 +568,9 @@ export const api = {
       'probe_services_auto'
     ),
 
-  /** 下载更新包到临时目录（可选 sha256 校验）。 */
-  downloadAppUpdate: (url: string, sha256: string | null) =>
-    call<string>('download_app_update', { url, sha256 }),
+  /** 流式下载更新包，校验成功后返回本地路径。 */
+  downloadAppUpdate: (url: string, sha256: string | null, downloadId: string) =>
+    call<string>('download_app_update', { url, sha256, downloadId }),
 
   /** 打开下载好的更新包。 */
   openDownloadedUpdate: (path: string) =>

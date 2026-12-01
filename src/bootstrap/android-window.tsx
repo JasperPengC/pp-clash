@@ -17,6 +17,7 @@ import type { OutboundMode } from '../domain/app';
 import { useApp } from '../store/app';
 import { useCurrentNodeLatency } from './use-current-node-latency';
 import { AndroidSettings } from './AndroidSettings';
+import { AppUpdateDialog } from '../components/AppUpdate';
 import './android-window.css';
 import './android-controls.css';
 
@@ -372,6 +373,7 @@ export default function AndroidWindow() {
         <span className="android-nav-icon"><Icon size={20} /></span><span className="android-nav-label">{label}</span>
       </button>)}
     </nav>
+    <AppUpdateDialog mobile />
     {toast && <div className="android-toast" data-kind={toast.kind} role="status">
       <span>{toast.text}</span>
       <button type="button" aria-label="关闭提示" onClick={clearToast}><IconX size={18} /></button>

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useApp } from '../store/app';
 import { VersionBadge } from './VersionBadge';
+import { UpdateStatusButton } from './AppUpdate';
 import { useKernelVersion } from '../core/use-kernel-version';
 import { BrandCat } from './BrandCat';
 import {
@@ -122,6 +123,7 @@ export function Sidebar({
         </div>
       </div>
 
+      <UpdateStatusButton />
       <div className="sidebar-scroll">
         <div className="sidebar-group-title">代理与订阅</div>
         <nav className="sidebar-nav" aria-label="主导航">{DAILY_ORDER.map(renderItem)}</nav>

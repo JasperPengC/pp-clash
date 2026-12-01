@@ -45,11 +45,15 @@ sys.exit(91)
             self.assertFalse(any('scripts/sub-store/build-android-runtime.cjs' in row['args'] for row in rows))
 
     def test_fresh_and_existing_projects_clean_outputs_before_tauri_build(self):
-        for initialized in (False, True):
-            with self.subTest(initialized=initialized), tempfile.TemporaryDirectory() as tmp:
+        for initialized, offloaded in ((False, False), (True, False), (True, True)):
+            with self.subTest(initialized=initialized, offloaded=offloaded), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 (root / "scripts").mkdir()
                 shutil.copy2(SCRIPTS / "build-android.sh", root / "scripts/build-android.sh")
+                if offloaded:
+                    (root / ".cache").mkdir()
+                    (root / "external-build-cache").mkdir()
+                    (root / ".cache/android-build").symlink_to(root / "external-build-cache")
                 project = root / "src-tauri/gen/android"
                 (root / "src-tauri/android-core").mkdir(parents=True)
                 (project / "app/build/outputs/apk").mkdir(parents=True)
@@ -119,6 +123,8 @@ if name == "npm":
                             and command["args"][0] == "scripts/prepare-android-core.py"]
                 self.assertEqual(1, len(prepares), "Every build must snapshot the latest patched core")
                 output = Path(prepares[0]["args"][prepares[0]["args"].index("--output") + 1])
+                self.assertTrue(output.resolve().is_relative_to((root / ".cache").resolve()),
+                                "Prepared sources must stay within the project's safe cache")
                 native_commands = [command for command in commands
                                    if command["name"] == "gomobile" or
                                    (command["name"] == "go" and command["args"][0] in ("test", "list"))]

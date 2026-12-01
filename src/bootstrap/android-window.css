@@ -470,12 +470,6 @@
 .android-settings-link { width: 100%; text-align: left; }
 .android-settings-link > svg { color: var(--text-muted); }
 .android-settings-note { margin: 3px 12px 0; font-size: var(--type-meta); line-height: 1.5; color: var(--text-muted); }
-.android-update-offer { display: grid; grid-template-columns: minmax(0, 1fr) 40px; gap: 8px; padding: 12px 14px; background: color-mix(in srgb, var(--accent-soft) 60%, transparent); }
-.android-update-offer > div { display: grid; align-content: center; gap: 3px; }
-.android-update-offer strong { font-size: var(--type-control); }
-.android-update-offer span { font-size: var(--type-meta); color: var(--text-secondary); }
-.android-update-offer details { grid-column: 1 / -1; font-size: var(--type-meta); }
-.android-update-offer p { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 150px; overflow-y: auto; color: var(--text-secondary); }
 
 .android-nav {
   --android-nav-inline-pad: 4px;
@@ -651,25 +645,18 @@
 .android-shell .profiles-scroll .profiles-page .sub-card.edit-mode { padding-left: 34px; }
 .android-shell .profiles-scroll .sub-delete-warning { margin: -2px 0 0; font-size: var(--type-meta); }
 .android-shell .proxy-measure-toast { right: var(--android-inset); bottom: calc(88px + var(--android-bottom)); max-width: calc(100vw - 2 * var(--android-inset)); }
-.android-window .modal-backdrop { align-items: end; padding: 0; transition: bottom 220ms cubic-bezier(.2, .8, .2, 1); }
 .android-window .modal-card {
   width: min(100%, 560px);
-  max-height: calc(100dvh - var(--android-top) - var(--android-ime-height, 0px));
   margin: 0 auto;
-  padding-bottom: calc(12px + var(--android-bottom));
   border: 1px solid color-mix(in srgb, var(--border-strong) 40%, transparent);
-  border-bottom: 0;
-  border-radius: 28px 28px 0 0;
+  border-radius: 20px;
   background: color-mix(in srgb, var(--surface) 84%, transparent);
   -webkit-backdrop-filter: blur(30px) saturate(1.5);
   backdrop-filter: blur(30px) saturate(1.5);
   box-shadow: 0 -20px 64px -24px rgb(0 0 0 / 32%), inset 0 1px color-mix(in srgb, white 18%, transparent);
   overflow: auto;
 }
-html.android-window[data-ime-open] .modal-backdrop {
-  bottom: var(--android-ime-height, 0px);
-}
-.android-window .modal-card:has(.subscription-import) { width: min(100%, 560px); padding: 12px 18px calc(12px + var(--android-bottom)); }
+.android-window .modal-card:has(.subscription-import) { width: min(100%, 560px); padding: 16px 18px; }
 .android-window .subscription-import { gap: 12px; }
 .android-window .subscription-import .import-head h2 { font-size: max(1.1rem, var(--type-section)); }
 .android-window .subscription-import .import-head { min-height: 42px; }
@@ -822,7 +809,7 @@ html.android-window[data-ime-open] .modal-backdrop {
   .android-shell .profiles-scroll .sub-card-flow .sub-card { gap: 6px; padding: 11px 12px 4px; }
 }
 
-@media (min-width: 600px) {
+@media (min-width: 600px), (orientation: landscape) and (min-width: 480px) {
   .android-shell { grid-template: minmax(0, 1fr) / 82px minmax(0, 1fr); }
   .android-nav {
     position: relative;
@@ -846,9 +833,6 @@ html.android-window[data-ime-open] .modal-backdrop {
   .android-overview > :not(.android-switch-zone) { grid-column: 1; }
   .android-overview .android-switch-zone { grid-column: 2; grid-row: 1 / 4; align-self: stretch; }
   .android-more { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-  .android-window .modal-backdrop { align-items: center; padding: 12px; }
-  .android-window .modal-card { max-height: calc(100% - var(--android-ime-height, 0px)); border-radius: 24px; }
-  html.android-window[data-ime-open] .modal-backdrop { bottom: var(--android-ime-height, 0px); }
   .android-toast { bottom: calc(18px + var(--android-bottom)); }
 }
 
@@ -936,4 +920,11 @@ html.android-window[data-ime-open] .modal-backdrop {
   .android-shell .proxy-node-select { min-height: 52px; }
   .android-shell .proxy-node .node-pin,
   .android-shell .proxy-node-details-btn { width: 40px; height: 40px; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .android-nav { grid-auto-rows: minmax(44px, 1fr); border-radius: 24px; }
+  .android-main > .page-head { min-height: 44px; padding-block: 0; }
+  .android-overview { column-gap: 12px; }
+  .android-shell .android-switch-zone { padding-block: 12px; }
 }

@@ -4,6 +4,8 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const suffix = process.argv[3] ?? '.platformqa';
+if (!/^\.[a-z][a-z0-9]*qa$/.test(suffix)) throw new Error('QA suffix must be a separate package ending in qa, such as .dialogqa');
 const project = realpathSync(process.argv[2] ?? '');
 const cache = `${realpathSync(join(repo, '.cache'))}/`;
 if (!project.startsWith(cache)) throw new Error('QA project must be an isolated copy inside this repository’s .cache directory');
@@ -12,7 +14,7 @@ const gradlePath = join(app, 'build.gradle.kts');
 let gradle = readFileSync(gradlePath, 'utf8');
 for (const [from, to] of [
   ['        applicationId = "com.ppclash.app"', '        applicationId = "com.ppclash.app"\n        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"'],
-  ['        getByName("debug") {', '        getByName("debug") {\n            applicationIdSuffix = ".platformqa"'],
+  ['        getByName("debug") {', `        getByName("debug") {\n            applicationIdSuffix = "${suffix}"`],
   ['    androidTestImplementation("androidx.test.ext:junit:1.1.4")', '    androidTestImplementation("androidx.test.ext:junit:1.2.1")\n    androidTestImplementation("androidx.test:runner:1.6.2")\n    androidTestImplementation("androidx.test:core:1.6.1")'],
 ]) {
   if (gradle.includes(to)) continue;
@@ -36,4 +38,4 @@ for (const name of readdirSync(join(repo, 'src-tauri/android/tests')).filter(nam
   copyFileSync(join(repo, 'src-tauri/android/tests', name), join(tests, name));
 }
 if (!existsSync(join(app, 'tauri.build.gradle.kts'))) throw new Error('Run the normal Tauri Android initialization first');
-console.log(`Isolated Android QA prepared: ${project}\nPackage: com.ppclash.app.platformqa (debug only)`);
+console.log(`Isolated Android QA prepared: ${project}\nPackage: com.ppclash.app${suffix} (debug only)`);

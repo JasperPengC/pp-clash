@@ -4,11 +4,7 @@ import android.app.ActivityManager
 import android.content.Intent
 import android.system.Os
 import android.system.OsConstants
-import android.view.View
-import android.view.ViewGroup
 import android.view.WindowManager
-import android.webkit.JavascriptInterface
-import android.webkit.WebView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -16,7 +12,6 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import org.json.JSONArray
 import org.json.JSONObject
-import org.json.JSONTokener
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -33,8 +28,6 @@ import java.net.URI
 import java.net.URL
 import java.security.MessageDigest
 import java.util.UUID
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import javax.crypto.Cipher
 import javax.crypto.SecretKeyFactory
@@ -317,7 +310,7 @@ class PlatformParityInstrumentedTest {
 
     @Test fun keyboardAndDialogShareTheSameScreenBoundary() {
         launch()
-        bridge!!.evaluate("(() => { const modal=document.createElement('div'); modal.id='platformqa-ime-modal'; modal.className='modal-backdrop'; modal.innerHTML='<div class=\"modal-card\"><input id=\"platformqa-ime-input\" type=\"text\" /></div>'; document.body.append(modal); modal.querySelector('input').focus(); return true; })()")
+        bridge!!.openSubscriptionImport()
         try {
             bridge!!.keyboard(true)
             var keyboardTop = 0.0
@@ -334,15 +327,17 @@ class PlatformParityInstrumentedTest {
                     }
                 }
                 val height = bridge!!.evaluate("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--android-ime-height')) || 0") as Number
-                bottom = bridge!!.screenY((bridge!!.evaluate("document.getElementById('platformqa-ime-modal').getBoundingClientRect().bottom") as Number).toDouble())
+                bottom = bridge!!.screenY((bridge!!.evaluate("document.querySelector('[data-dialog-viewport]').getBoundingClientRect().bottom") as Number).toDouble())
                 if (keyboardTop > 0 && height.toDouble() > 0 && kotlin.math.abs(bottom - keyboardTop) <= 2) break
                 Thread.sleep(100)
             }
             assertTrue("The real software keyboard never opened", keyboardTop > 0)
-            assertEquals("Dialog and keyboard use different screen coordinates", keyboardTop, bottom, 2.0)
+            assertEquals("Dialog viewport and keyboard use different screen coordinates", keyboardTop, bottom, 2.0)
+            val cardBottom = bridge!!.screenY((bridge!!.evaluate("document.querySelector('[role=dialog]').getBoundingClientRect().bottom") as Number).toDouble())
+            assertTrue("Dialog needs a safety gap above the keyboard", cardBottom < keyboardTop - 10)
         } finally {
             bridge!!.keyboard(false)
-            bridge!!.evaluate("document.getElementById('platformqa-ime-modal')?.remove()")
+            bridge!!.clickButton("取消添加订阅", "[role=dialog]")
         }
     }
 
@@ -760,115 +755,4 @@ private fun canonical(value: Any?): String = when (value) {
     is JSONArray -> (0 until value.length()).joinToString(prefix = "[", postfix = "]") { canonical(value.get(it)) }
     is String -> JSONObject.quote(value)
     else -> value.toString()
-}
-
-private class InvokeRejected(message: String) : RuntimeException(message)
-
-/** Promise callbacks live only in androidTest and call the existing public Tauri bridge. */
-private class WebViewInvokeBridge(private val scenario: ActivityScenario<MainActivity>) {
-    private class Pending(val latch: CountDownLatch = CountDownLatch(1)) { @Volatile var result: String? = null }
-    private val pending = ConcurrentHashMap<String, Pending>()
-    private var webView: WebView? = null
-    private val callback = object {
-        @JavascriptInterface fun complete(id: String, result: String) {
-            pending[id]?.let { it.result = result; it.latch.countDown() }
-        }
-    }
-
-    fun awaitReady() {
-        val started = System.nanoTime()
-        fun diagnostic(phase: String): JSONObject {
-            val values = evaluate("JSON.stringify({callback:typeof window.PlatformQaCallback,internals:typeof window.__TAURI_INTERNALS__,invoke:typeof window.__TAURI_INTERNALS__?.invoke,shell:!!document.querySelector('.android-shell'),readyState:document.readyState,root:!!document.getElementById('root'),alert:!!document.querySelector('[role=alert]'),hidden:document.hidden})") as? String
-            val state = JSONObject(values ?: "{}")
-            state.put("phase", phase).put("elapsedMs", TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started))
-            scenario.onActivity { state.put("urlScheme", URI(webView!!.url ?: "").scheme ?: "none") }
-            android.util.Log.i("PPClashPlatformQA", "WebView readiness: $state")
-            return state
-        }
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60)
-        while (webView == null && System.nanoTime() < deadline) {
-            scenario.onActivity { activity -> webView = findWebView(activity.window.decorView) }
-            if (webView == null) Thread.sleep(100)
-        }
-        check(webView != null) { "MainActivity never created its WebView" }
-        diagnostic("before-callback-reload")
-        scenario.onActivity {
-            webView!!.addJavascriptInterface(callback, "PlatformQaCallback")
-            webView!!.reload() // WebView exposes a new JavascriptInterface on the next document.
-        }
-        var nextDiagnostic = System.nanoTime()
-        while (System.nanoTime() < deadline) {
-            if (evaluate("Boolean(window.PlatformQaCallback && window.__TAURI_INTERNALS__ && typeof window.__TAURI_INTERNALS__.invoke === 'function' && document.querySelector('.android-shell'))") == true) {
-                diagnostic("ready")
-                return
-            }
-            if (System.nanoTime() >= nextDiagnostic) {
-                diagnostic("waiting-after-reload")
-                nextDiagnostic = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
-            }
-            Thread.sleep(100)
-        }
-        throw AssertionError("The production Tauri WebView bridge or Android UI never became ready: ${diagnostic("timeout")}")
-    }
-
-    fun evaluate(expression: String): Any? {
-        val waiting = Pending()
-        scenario.onActivity { webView!!.evaluateJavascript(expression) { result -> waiting.result = result; waiting.latch.countDown() } }
-        check(waiting.latch.await(5, TimeUnit.SECONDS)) { "WebView evaluation timed out" }
-        val value = JSONTokener(waiting.result ?: "null").nextValue()
-        return if (value == JSONObject.NULL) null else value
-    }
-
-    fun screenY(cssY: Double): Double {
-        var result = 0.0
-        scenario.onActivity {
-            val location = IntArray(2)
-            webView!!.getLocationOnScreen(location)
-            result = location[1] + cssY * webView!!.resources.displayMetrics.density
-        }
-        return result
-    }
-
-    fun keyboard(show: Boolean) {
-        scenario.onActivity { activity ->
-            val manager = activity.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
-            if (show) {
-                webView!!.requestFocus()
-                manager.showSoftInput(webView, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
-            } else manager.hideSoftInputFromWindow(webView!!.windowToken, 0)
-        }
-    }
-
-    fun invoke(command: String, args: JSONObject): Any? {
-        val id = UUID.randomUUID().toString()
-        val waiting = Pending()
-        pending[id] = waiting
-        val script = """
-            (async () => {
-              try {
-                const value = await window.__TAURI_INTERNALS__.invoke(${JSONObject.quote(command)}, $args);
-                PlatformQaCallback.complete(${JSONObject.quote(id)}, JSON.stringify({ok:true,value:value ?? null}));
-              } catch(error) {
-                PlatformQaCallback.complete(${JSONObject.quote(id)}, JSON.stringify({ok:false,error:typeof error==='string'?error:JSON.stringify(error)}));
-              }
-            })();
-        """.trimIndent()
-        try {
-            scenario.onActivity { webView!!.evaluateJavascript(script, null) }
-            check(waiting.latch.await(90, TimeUnit.SECONDS)) { "Tauri command timed out: $command" }
-            val result = JSONObject(waiting.result ?: error("No WebView promise result"))
-            if (!result.getBoolean("ok")) throw InvokeRejected(result.optString("error", "Tauri command rejected"))
-            return result.opt("value").let { if (it == JSONObject.NULL) null else it }
-        } finally { pending.remove(id) }
-    }
-
-    fun close() {
-        scenario.onActivity { webView?.removeJavascriptInterface("PlatformQaCallback") }
-        pending.clear()
-    }
-    private fun findWebView(view: View): WebView? {
-        if (view is WebView) return view
-        if (view is ViewGroup) for (index in 0 until view.childCount) findWebView(view.getChildAt(index))?.let { return it }
-        return null
-    }
 }

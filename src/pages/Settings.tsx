@@ -9,6 +9,7 @@ import type { ThemeMode } from '../domain/app';
 import { api, DATA_DIR, isTauri } from '../core/api';
 import { isWindows } from '../core/platform';
 import { APP_VERSION, UPDATE_REPO } from '../core/update';
+import { updatePercent, updatePhaseLabel } from '../domain/app-update';
 import { TEXT_SIZES } from '../store/text-size';
 import { WebDavBackup } from '../components/WebDavBackup';
 
@@ -143,6 +144,11 @@ export function SettingsPage() {
   const checkingUpdate = useApp((s) => s.checkingUpdate);
   const checkUpdate = useApp((s) => s.checkUpdate);
   const updateInfo = useApp((s) => s.updateInfo);
+  const phase = useApp(s => s.updatePhase);
+  const progress = useApp(s => s.updateProgress);
+  const failure = useApp(s => s.updateFailure);
+  const showUpdate = useApp(s => s.showUpdate);
+  const percent = phase === 'downloading' ? updatePercent(progress) : null;
 
   const [restoreConfirm, setRestoreConfirm] = useState<string | null>(null);
   const [backups, setBackups] = useState<LocalBackupEntry[]>([]);
@@ -515,7 +521,7 @@ export function SettingsPage() {
                 label="检查更新"
                 hint={
                   updateInfo
-                    ? `发现新版本 ${updateInfo.version}`
+                    ? `${updatePhaseLabel(phase, failure)}${percent === null ? '' : ` · ${percent}%`}`
                     : checkingUpdate
                       ? '正在检查更新…'
                       : undefined
@@ -525,9 +531,9 @@ export function SettingsPage() {
                     type="button"
                     className="btn btn-sm"
                     disabled={checkingUpdate}
-                    onClick={() => void checkUpdate(false)}
+                    onClick={() => updateInfo || phase === 'failed' ? showUpdate() : void checkUpdate(false)}
                   >
-                    {checkingUpdate ? '检查中…' : '检查'}
+                    {checkingUpdate ? '检查中…' : updateInfo ? '查看更新' : phase === 'failed' ? '查看详情' : '检查'}
                   </button>
                 }
               />

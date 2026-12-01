@@ -1,13 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { BrandCat } from '../components/BrandCat';
 import { PageHeader } from '../components/PageHeader';
-import { IconChevronRight, IconDownload, IconRefresh } from '../components/icons';
+import { IconChevronRight, IconRefresh } from '../components/icons';
 import { Segmented, Toggle } from '../components/ui';
 import { api, isTauri } from '../core/api';
 import { APP_VERSION, UPDATE_REPO } from '../core/update';
 import type { ThemeMode } from '../domain/app';
 import { useApp } from '../store/app';
 import { WebDavBackup } from '../components/WebDavBackup';
+import { updatePercent, updatePhaseLabel } from '../domain/app-update';
 
 export function AndroidSettings({ tools }: { tools: ReactNode }) {
   const settings = useApp(s => s.settings);
@@ -18,7 +19,10 @@ export function AndroidSettings({ tools }: { tools: ReactNode }) {
   const updateInfo = useApp(s => s.updateInfo);
   const updateError = useApp(s => s.updateError);
   const checkedAt = useApp(s => s.updateCheckedAt);
-  const downloadUpdate = useApp(s => s.downloadUpdate);
+  const showUpdate = useApp(s => s.showUpdate);
+  const phase = useApp(s => s.updatePhase);
+  const progress = useApp(s => s.updateProgress);
+  const failure = useApp(s => s.updateFailure);
   const notify = useApp(s => s.notify);
   const [info, setInfo] = useState<Awaited<ReturnType<typeof api.androidAppInfo>> | null>(null);
   const [infoError, setInfoError] = useState(false);
@@ -30,7 +34,8 @@ export function AndroidSettings({ tools }: { tools: ReactNode }) {
       .catch(() => { if (current) setInfoError(true); });
     return () => { current = false; };
   }, [infoAttempt]);
-  const status = checking ? '正在检查…' : updateError || (updateInfo ? `可更新至 v${updateInfo.version}`
+  const percent = phase === 'downloading' ? updatePercent(progress) : null;
+  const status = checking ? '正在检查…' : updateError || (updateInfo ? `${updatePhaseLabel(phase, failure)}${percent === null ? '' : ` · ${percent}%`}`
     : checkedAt ? '已是最新版本' : '从 GitHub Releases 获取更新');
   return <>
     <PageHeader title="设置" />
@@ -56,16 +61,12 @@ export function AndroidSettings({ tools }: { tools: ReactNode }) {
             <div className="android-setting-copy"><span>检查更新</span>
               <small role="status" data-error={!!updateError}>{status}</small></div>
             <button type="button" className="android-setting-action" aria-label="检查更新" disabled={checking || downloading}
-              aria-busy={checking} onClick={() => void checkUpdate(true)}><IconRefresh size={18} className={checking ? 'spin' : undefined} /></button>
+              aria-busy={checking} onClick={() => void checkUpdate(false)}><IconRefresh size={18} className={checking ? 'spin' : undefined} /></button>
           </div>
-          {updateInfo && <div className="android-update-offer">
-            <div><strong>v{updateInfo.version}</strong><span>{downloading ? '正在下载并校验…' : updateInfo.sha256 ? '下载完成后由系统确认安装' : '发布包缺少校验信息'}</span></div>
-            <button type="button" className="android-setting-action" aria-label="下载并安装更新" disabled={downloading || !updateInfo.sha256}
-              aria-busy={downloading} onClick={() => void downloadUpdate()}>
-              {downloading ? <span className="android-action-spinner" /> : <IconDownload size={19} />}
-            </button>
-            {updateInfo.notes && <details><summary>更新说明</summary><p>{updateInfo.notes}</p></details>}
-          </div>}
+          {updateInfo && <button type="button" className="android-setting-row android-settings-link" aria-label="查看应用更新" onClick={showUpdate}>
+            <div className="android-setting-copy"><span>PP Clash {updateInfo.version}</span><small>查看更新说明与下载进度</small></div>
+            <IconChevronRight size={16} />
+          </button>}
           <div className="android-setting-row"><span>启动时检查更新</span>
             <Toggle label="启动时检查更新" on={settings.updateCheckOnLaunch} onChange={updateCheckOnLaunch => updateSettings({ updateCheckOnLaunch })} />
           </div>

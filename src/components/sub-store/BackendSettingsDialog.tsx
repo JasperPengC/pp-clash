@@ -1,4 +1,4 @@
-import { Dialog } from '../Dialog';
+import { Dialog, DialogBody } from '../Dialog';
 import { IconX } from '../icons';
 import { FormRow, Select } from '../ui';
 import { JsonFields } from './EntryEditor';
@@ -14,7 +14,7 @@ export function BackendSettingsDialog({ value, onChange, busy, dirty, valid, onV
       <header className="ss-editor-heading"><h3 id="ss-settings-title">Sub-Store 后端设置</h3>
         <button type="button" className="icon-btn" aria-label="关闭后端设置" disabled={busy} onClick={onClose}><IconX size={16} /></button>
       </header>
-      <div className="ss-settings-scroll">
+      <DialogBody className="ss-settings-scroll">
         <p className="modal-desc">用于上传 Sub-Store 同步文件。</p>
         <div className="ss-backend-settings">
           <FormRow label="同步平台" control={<Select ariaLabel="同步平台" value={String(value.syncPlatform || 'gist')} disabled={busy}
@@ -28,7 +28,7 @@ export function BackendSettingsDialog({ value, onChange, busy, dirty, valid, onV
             <JsonFields value={value} busy={busy} onChange={onChange} onValidity={onValidity} />
           </details>
         </div>
-      </div>
+      </DialogBody>
       {error && <p className="ss-error" role="alert">{error}</p>}{message && <p className="ss-hint" role="status">{message}</p>}
       <footer className="modal-actions"><button type="button" className="btn" disabled={busy} onClick={onClose}>关闭</button>
         <button type="button" className="btn btn-primary" disabled={busy || !valid || !dirty} onClick={onSave}>保存设置</button>

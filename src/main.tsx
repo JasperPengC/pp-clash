@@ -16,6 +16,7 @@ if (import.meta.hot) import.meta.hot.dispose(stopOverlayScrollbars);
 // 首帧之前定主题，避免深色系统上闪一下白屏
 initTheme();
 installLogger();
+if (import.meta.env.VITE_DEVICE_QA === '1') void import('./dev/device-qa');
 
 const params = new URLSearchParams(window.location.search);
 const isTrayPanel = !isAndroid && params.get('panel') === 'tray';

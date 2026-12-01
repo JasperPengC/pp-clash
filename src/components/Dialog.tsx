@@ -1,6 +1,7 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { usePresence } from './use-presence';
+import { useDialogViewport } from './use-dialog-viewport';
 
 const DialogDepth = createContext(0);
 const DialogReturnFocus = createContext<HTMLElement | null>(null);
@@ -50,6 +51,7 @@ export function Dialog({ children, labelledBy, describedBy, busy = false, open =
   const options = useRef({ busy, onDismiss });
   options.current = { busy, onDismiss };
   const present = usePresence(open);
+  const viewport = useDialogViewport(open);
 
   useLayoutEffect(() => {
     if (!present) return;
@@ -101,11 +103,18 @@ export function Dialog({ children, labelledBy, describedBy, busy = false, open =
 
   if (!present) return null;
   return createPortal(
-    <div className="modal-backdrop" data-motion={open ? 'open' : 'closing'} role="presentation" inert={!open} aria-hidden={!open || undefined}>
+    <div className="modal-backdrop" data-dialog-viewport data-dialog-keyboard={viewport.keyboard || undefined}
+      data-dialog-compact={viewport.compact || undefined} style={viewport.style}
+      data-motion={open ? 'open' : 'closing'} role="presentation" inert={!open} aria-hidden={!open || undefined}>
       <div ref={dialog} className={`modal-card${className ? ` ${className}` : ''}`} role={open ? 'dialog' : undefined} aria-modal={open || undefined}
         aria-labelledby={labelledBy} aria-describedby={describedBy} aria-busy={busy} tabIndex={-1}>
         <DialogDepth.Provider value={depth + 1}><DialogReturnFocus.Provider value={rootReturnFocus}>{children}</DialogReturnFocus.Provider></DialogDepth.Provider>
       </div>
     </div>, portal,
   );
+}
+
+/** 固定头尾的弹窗共用滚动区域；宽高与安全距离统一由 Dialog 管理。 */
+export function DialogBody({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`dialog-scroll-body ${className}`.trim()}>{children}</div>;
 }

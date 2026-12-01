@@ -224,7 +224,7 @@ it('返回优先关闭弹层，输入框聚焦时也不离开当前页', async (
   }
 });
 
-it('设置显示版本并提供更新入口，下载中阻止重复安装', async () => {
+it('设置通过更新面板下载，返回后保留进度并阻止重复下载', async () => {
   window.history.replaceState({ ppclashPage: 'more' }, '');
   const checkUpdate = vi.fn().mockResolvedValue(undefined);
   const downloadUpdate = vi.fn().mockResolvedValue(undefined);
@@ -235,15 +235,26 @@ it('设置显示版本并提供更新入口，下载中阻止重复安装', asyn
   expect(check).not.toBeNull();
   await act(async () => check!.click());
   expect(checkUpdate).toHaveBeenCalledTimes(1);
-  await act(async () => useApp.setState({ updateInfo: { version: '0.3.0', notes: '修复连接', url: 'https://example.com/app.apk', sha256: 'a'.repeat(64) } }));
+  await act(async () => useApp.setState({ updateInfo: { version: '0.3.0', notes: '修复连接', url: 'https://example.com/app.apk', sha256: 'a'.repeat(64) }, updatePhase: 'available' }));
   expect(host.textContent).toContain('0.3.0');
-  const install = host.querySelector<HTMLButtonElement>('[aria-label="下载并安装更新"]');
-  expect(install).not.toBeNull();
-  await act(async () => install!.click());
+  await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="查看应用更新"]')!.click());
+  const dialog = document.querySelector('[role="dialog"]')!;
+  expect(dialog.textContent).toContain('修复连接');
+  expect(downloadUpdate).not.toHaveBeenCalled();
+  const download = [...dialog.querySelectorAll<HTMLButtonElement>('button')].find(button => button.textContent?.trim() === '下载更新')!;
+  await act(async () => download.click());
   expect(downloadUpdate).toHaveBeenCalledTimes(1);
-  await act(async () => useApp.setState({ downloadingUpdate: true }));
-  expect(install!.disabled).toBe(true);
-  await act(async () => install!.click());
+  await act(async () => useApp.setState({ downloadingUpdate: true, updatePhase: 'downloading',
+    updateProgress: { downloadId: 'job', phase: 'downloading', received: 250, total: 1000, bytesPerSecond: 100, remainingSeconds: 8 } }));
+  expect(download.disabled).toBe(true);
+  await back();
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expect(currentPage()).toBe('more');
+  const status = host.querySelector<HTMLButtonElement>('.app-update-status')!;
+  expect(status.getAttribute('aria-label')).toContain('25%');
+  await act(async () => status.click());
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain('25%');
+  await act(async () => download.click());
   expect(downloadUpdate).toHaveBeenCalledTimes(1);
 });
 

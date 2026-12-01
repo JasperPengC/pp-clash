@@ -1,5 +1,7 @@
 import { DEFAULT_LATENCY_URL, GITHUB_LATENCY_URL } from '../core/latency';
-import { previewMode } from '../core/api';
+import { api, previewMode, type AppUpdateInfo } from '../core/api';
+import { UPDATE_REPO } from '../core/update';
+import { isAndroid } from '../core/platform';
 import { DEFAULT_POLICY } from '../core/security';
 import { useApp } from '../store/app';
 import { DEFAULT_SETTINGS } from '../domain/settings';
@@ -167,4 +169,43 @@ export function applyPreviewIfRequested() {
           groups: [],
         }),
   });
+  applyUpdatePreview();
+}
+
+/** 仅开发预览：与真实更新共用状态流程，下载和安装由本地模拟数据驱动。 */
+function applyUpdatePreview() {
+  const params = new URLSearchParams(window.location.search);
+  const phase = params.get('update');
+  if (!phase) return;
+  const unknown = phase === 'unknown';
+  const size = 68_157_440;
+  const offer: AppUpdateInfo = {
+    version: '0.3.0', publishedAt: '2026-11-30T08:00:00Z', size,
+    url: `https://github.com/${UPDATE_REPO}/releases/download/v0.3.0/${isAndroid ? 'update.apk' : 'update.dmg'}`,
+    sha256: 'a'.repeat(64), releaseUrl: `https://github.com/${UPDATE_REPO}/releases`,
+    notes: `这是界面预览数据，用于查看更新流程。\n\n## 更新体验\n- 完整更新说明可在应用内阅读。\n- 下载时显示进度、速度和预计剩余时间。\n- 收起窗口后继续下载，可随时回来查看。\n- 安装包校验完成后，由你确认安装。\n\n## 移动端\n- 顶部保留更新状态入口。\n- 更新说明居中展示，长内容在弹窗内滚动。\n- 返回键收起弹窗，下载任务继续。\n\n## 修复与改进\n- 下载中断和校验失败可以重新下载。\n- 系统未能打开安装器时，可直接重试安装。\n- 未知安装包大小时显示已下载字节。\n\n${params.get('notes') === 'long' ? Array.from({ length: 12 }, (_, index) => `### 改进 ${index + 1}\n- 调整更新状态显示，保留明确的操作入口。\n- 改善窄屏阅读，按钮与说明分别展示。`).join('\n\n') : ''}`,
+  };
+  const pause = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+  api.checkGithubUpdate = async () => { await pause(600); return offer; };
+  api.downloadAppUpdate = async (_url, _hash, downloadId) => {
+    const progress = (value: number, state = 'downloading') => window.dispatchEvent(new CustomEvent('ppclash-preview-update-progress', {
+      detail: { downloadId, phase: state, received: Math.floor(size * value / 100), total: unknown ? null : size },
+    }));
+    for (let value = 0; value <= 100; value += 5) { progress(value); await pause(300); }
+    progress(100, 'verifying'); await pause(1200);
+    return `/preview/updates/${isAndroid ? 'update.apk' : 'update.dmg'}`;
+  };
+  api.openDownloadedUpdate = async () => {
+    await pause(500);
+    useApp.getState().notify('info', '预览：安装器打开流程已演示');
+  };
+  const ready = phase === 'ready' || phase === 'install-failed';
+  useApp.setState({ updateInfo: phase === 'none' ? null : offer,
+    updatePhase: ready ? phase === 'install-failed' ? 'failed' : 'ready' : phase === 'failed' ? 'failed' : phase === 'none' ? 'idle' : 'available',
+    updatePackagePath: ready ? `/preview/updates/${isAndroid ? 'update.apk' : 'update.dmg'}` : null,
+    updateError: phase === 'failed' ? '下载中断，请重新下载。' : phase === 'install-failed' ? '无法打开安装器，请重试。' : null,
+    updateFailure: phase === 'failed' ? 'download' : phase === 'install-failed' ? 'install' : null,
+    updateDialogOpen: params.get('updateDialog') === '1',
+  });
+  if (phase === 'downloading' || unknown) void useApp.getState().downloadUpdate();
 }

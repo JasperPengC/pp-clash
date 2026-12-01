@@ -20,7 +20,7 @@
 
 > **重要：PP Clash 不提供代理节点或订阅服务。** 请自行准备订阅或配置文件。
 
-<p align="center"><a href="#功能">功能</a> · <a href="#android">Android</a> · <a href="#下载安装">下载安装</a> · <a href="#安全防护">安全防护</a></p>
+<p align="center"><a href="#功能">功能</a> · <a href="#android">Android</a> · <a href="#下载安装">下载安装</a> · <a href="#安全防护">安全防护</a> · <a href="#开源项目">开源项目</a> · <a href="#致谢">致谢</a></p>
 
 <p align="center">
   <picture>
@@ -38,6 +38,7 @@
 - **加密备份。** 将订阅、节点选择、覆写和 Sub-Store 数据备份到自己的 WebDAV 服务器，在其他设备恢复前可先预览备份内容。
 - **流量与分流。** 查看活动连接、分流规则、DNS 和运行日志。支持规则、全局和直连模式；桌面端使用系统代理与 TUN，Android 使用系统 VPN。
 - **桌面与移动操作。** 桌面端有菜单栏快捷面板，Android 使用触控布局，均支持浅色、深色和跟随系统主题。两端可管理分流资源；桌面端还可管理 mihomo 内核版本、编辑 YAML 或 JavaScript 覆写。
+- **应用更新。** 查看完整发布说明、下载进度、速度与校验状态，收起更新窗口后继续下载；桌面端按处理器架构匹配安装包。
 
 Sub-Store 中点击“批量操作”后才会显示行复选框，用于同时操作多条内容，平时默认收起。
 
@@ -73,7 +74,7 @@ Android 同样提供 Sub-Store、WebDAV 加密备份与恢复、分流资源更�
 | Linux · x64 / ARM64 | `.deb`、`.rpm` 或 `.AppImage` |
 | Android · ARM64 / x86_64 | APK · arm64-v8a / x86_64 |
 
-macOS 需要 13.5 或更高版本。目前已完成 macOS Intel 和 Windows x64 实机测试；Linux x64 已完成运行验证，Linux ARM64 已在 QEMU 中验证。Apple 芯片和 Windows ARM64 尚待目标设备运行测试，Linux ARM64 尚无物理设备测试。
+macOS 需要 13.5 或更高版本。0.2.5 的 macOS Intel、Linux x64 安装包已通过应用启动检查；Windows x64 和 Linux 双架构已通过包内 Node.js/Sub-Store 业务检查，其中 Linux ARM64 使用 QEMU。完整 Windows 应用界面验收、Apple 芯片与 Windows ARM64 目标设备运行测试尚待完成，Linux ARM64 尚无物理设备测试。
 
 Linux 需要 WebKitGTK 4.1 和 Ayatana AppIndicator。AppImage 仍使用系统提供的 GTK 和 WebKitGTK 库。
 
@@ -88,7 +89,7 @@ Linux 需要 WebKitGTK 4.1 和 Ayatana AppIndicator。AppImage 仍使用系统�
 
 Android 更新需要使用相同正式证书签名的安装包。本地测试 APK 使用另一张证书，不能覆盖正式版；切换渠道前请先保存订阅和配置。
 
-正式版 0.2.3 → 0.2.4 覆盖升级已在 x86_64 模拟器验证，订阅和备份设置均保留。本次变更见 [0.2.4 发布说明](https://github.com/JasperPengC/pp-clash/releases/tag/v0.2.4)。
+正式 Android 0.2.4 → 0.2.5 已在 x86_64 模拟器中通过系统安装器完成覆盖升级验证，订阅和设置均保留。本次变更见 [0.2.5 发布说明](https://github.com/JasperPengC/pp-clash/releases/tag/v0.2.5)。
 
 ## 安全防护
 
@@ -108,8 +109,35 @@ CI 从固定源码和依赖锁重建 Sub-Store 引擎，桌面测试及安装包
 
 手动运行 Release 工作流默认只构建。公开发布需要匹配应用版本的 `v` 标签，并明确启用发布选项；推送版本标签也会进入发布流程。
 
-## 关于
+## 开源项目
 
-代理核心使用 [mihomo](https://github.com/MetaCubeX/mihomo)，应用基于 Tauri、Rust、React 和 TypeScript 构建。
+PP Clash 基于 Tauri、Rust、React 和 TypeScript 构建，并使用以下开源项目。感谢这些项目的作者与贡献者分享代码和持续维护。
+
+| 项目 | 在 PP Clash 中的用途 |
+| :--- | :--- |
+| [mihomo](https://github.com/MetaCubeX/mihomo) | 代理内核、分流、DNS 与 TUN 网络能力 |
+| [Sub-Store](https://github.com/sub-store-org/Sub-Store) | 本地订阅处理、组合与格式转换 |
+| [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat) | 随应用内置的 GeoIP、GeoSite 等分流数据库 |
+| [Node.js](https://github.com/nodejs/node) | 桌面端与 Android 本地 Sub-Store 服务的运行时 |
+| [Tauri](https://github.com/tauri-apps/tauri) | 原生应用框架与平台能力集成 |
+| [React](https://github.com/react/react) | 应用界面 |
+| [Phosphor Icons](https://github.com/phosphor-icons/core) | 界面图标 |
+
+第三方许可证、源码来源和本地适配说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+## 致谢
+
+感谢以下支持方提供模型 API、调用额度等资源，支持 PP Clash 的 vibe coding 开发。
+
+### 开发资源支持
+
+- [Xlinks](https://api.xlinks.site/)
+- [Agent Router](https://agentrouter.org/)
+- [Any Router](https://anyrouter.top/)
+- [千刀佬](https://linux.do/u/andrew-hh)
+
+*以上排名不分先后。*
+
+## 许可
 
 项目采用 [AGPL-3.0-only](LICENSE) 许可证。第三方组件许可信息见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

@@ -30,6 +30,46 @@ beforeEach(() => {
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); opener.remove(); });
 
+it('真实 Dialog 随视觉视口、旋转和原生键盘更新，关闭后移除监听', async () => {
+  const visual = Object.assign(new EventTarget(), { offsetLeft: 0, offsetTop: 0, width: 390, height: 844 });
+  vi.stubGlobal('visualViewport', visual);
+  vi.stubGlobal('innerWidth', 390); vi.stubGlobal('innerHeight', 844);
+  const remove = vi.spyOn(visual, 'removeEventListener');
+  try {
+    await render();
+    const backdrop = document.querySelector<HTMLElement>('[data-dialog-viewport]')!;
+    expect(backdrop.style.getPropertyValue('--dialog-viewport-height')).toBe('844px');
+    visual.height = 524;
+    await act(async () => {
+      visual.dispatchEvent(new Event('resize'));
+      window.dispatchEvent(new CustomEvent('ppclash-ime', { detail: { bottom: 320 } }));
+    });
+    expect(backdrop.style.getPropertyValue('--dialog-viewport-height')).toBe('524px');
+    expect(backdrop.hasAttribute('data-dialog-keyboard')).toBe(true);
+    vi.stubGlobal('innerWidth', 844); vi.stubGlobal('innerHeight', 390);
+    Object.assign(visual, { width: 844, height: 210 });
+    await act(async () => window.dispatchEvent(new CustomEvent('ppclash-ime', { detail: { bottom: 180 } })));
+    expect(backdrop.style.getPropertyValue('--dialog-viewport-width')).toBe('844px');
+    expect(backdrop.style.getPropertyValue('--dialog-viewport-height')).toBe('210px');
+    expect(backdrop.hasAttribute('data-dialog-compact')).toBe(true);
+    await render(false);
+    expect(remove.mock.calls.map(call => call[0]).sort()).toEqual(['resize', 'scroll']);
+  } finally { vi.unstubAllGlobals(); remove.mockRestore(); }
+});
+
+it('打开时使用已有键盘高度，收起键盘后恢复完整可视区域', async () => {
+  document.documentElement.style.setProperty('--android-ime-height', '300px');
+  vi.stubGlobal('innerHeight', 844);
+  try {
+    await render();
+    const backdrop = document.querySelector<HTMLElement>('[data-dialog-viewport]')!;
+    expect(backdrop.style.getPropertyValue('--dialog-viewport-height')).toBe('544px');
+    await act(async () => window.dispatchEvent(new CustomEvent('ppclash-ime', { detail: { bottom: 0 } })));
+    expect(backdrop.style.getPropertyValue('--dialog-viewport-height')).toBe('844px');
+    expect(backdrop.hasAttribute('data-dialog-keyboard')).toBe(false);
+  } finally { document.documentElement.style.removeProperty('--android-ime-height'); vi.unstubAllGlobals(); }
+});
+
 it('初始焦点落在取消，Tab 循环，背景不能接收焦点，关闭恢复触发按钮', async () => {
   await render();
   const cancel = document.getElementById('cancel')!;

@@ -20,7 +20,7 @@
 
 > **Important — PP Clash does not provide proxy servers or subscription services.** Bring your own subscription or configuration file.
 
-<p align="center"><a href="#features">Features</a> · <a href="#android">Android</a> · <a href="#downloads">Downloads</a> · <a href="#security">Security</a></p>
+<p align="center"><a href="#features">Features</a> · <a href="#android">Android</a> · <a href="#downloads">Downloads</a> · <a href="#security">Security</a> · <a href="#open-source-projects">Open source</a> · <a href="#acknowledgments">Acknowledgments</a></p>
 
 <p align="center">
   <picture>
@@ -38,6 +38,7 @@
 - **Encrypted backups.** Back up subscriptions, node selections, overrides, and Sub-Store data to your own WebDAV server. Preview a backup before restoring it on another device.
 - **Traffic and routing.** View active connections, rules, DNS, and logs. Choose Rule, Global, or Direct mode; use System Proxy or TUN on desktop and the system VPN on Android.
 - **Desktop and mobile controls.** A compact tray panel on desktop and touch controls on Android, with light, dark, and system themes. Manage routing resources on both; manage mihomo versions and YAML or JavaScript overrides on desktop.
+- **App updates.** Read release notes and track download progress, speed, and verification. Downloads continue when the update window is collapsed; desktop packages match your processor architecture.
 
 In Sub-Store, select **Batch operations** to show row checkboxes for actions on multiple items. They stay hidden during normal browsing.
 
@@ -73,7 +74,7 @@ Download packages from the [latest release](https://github.com/JasperPengC/pp-cl
 | Linux · x64 / ARM64 | `.deb`, `.rpm`, or `.AppImage` |
 | Android · ARM64 / x86_64 | APK · arm64-v8a / x86_64 |
 
-macOS requires version 13.5 or later. macOS Intel and Windows x64 have been tested on physical devices; Linux x64 has runtime validation, and Linux ARM64 has QEMU validation. Apple silicon and Windows ARM64 still need runtime testing on target devices; Linux ARM64 has not been tested on physical hardware.
+macOS requires version 13.5 or later. For 0.2.5, macOS Intel and Linux x64 packages passed application launch checks. Windows x64 and both Linux architectures passed bundled Node.js/Sub-Store service checks; Linux ARM64 used QEMU. Full Windows application UI validation and runtime testing on Apple silicon and Windows ARM64 remain pending; Linux ARM64 has not been tested on physical hardware.
 
 On Linux, PP Clash requires WebKitGTK 4.1 and Ayatana AppIndicator. AppImage packages still use the host system's GTK and WebKitGTK libraries.
 
@@ -88,7 +89,7 @@ To get started, import your subscription or local config and choose a node. On d
 
 For Android updates, use packages signed with the same release certificate. Local test APKs use a different certificate and cannot replace the official release. Save your subscriptions and configuration before switching between those channels.
 
-The official 0.2.3 → 0.2.4 upgrade has been verified in the x86_64 emulator, preserving subscriptions and backup settings. See the [0.2.4 release notes](https://github.com/JasperPengC/pp-clash/releases/tag/v0.2.4) for this release's changes.
+The official Android 0.2.4 → 0.2.5 upgrade has been verified through the system installer in the x86_64 emulator, preserving subscriptions and settings. See the [0.2.5 release notes](https://github.com/JasperPengC/pp-clash/releases/tag/v0.2.5) for this release's changes.
 
 ## Security
 
@@ -108,8 +109,35 @@ The separate [Android Node runtime dependency workflow](.github/workflows/androi
 
 Manual Release workflow runs build artifacts by default. Publishing requires a matching application version tag and an explicit publish option; pushing a version tag also starts the release process.
 
-## About
+## Open-source projects
 
-PP Clash uses [mihomo](https://github.com/MetaCubeX/mihomo) as its proxy core and is built with Tauri, Rust, React, and TypeScript.
+PP Clash is built with Tauri, Rust, React, and TypeScript, and uses the following open-source projects. Thank you to their authors and contributors for sharing their work.
+
+| Project | Used in PP Clash for |
+| :--- | :--- |
+| [mihomo](https://github.com/MetaCubeX/mihomo) | Proxy core, routing, DNS, and TUN networking |
+| [Sub-Store](https://github.com/sub-store-org/Sub-Store) | Local subscription processing, collections, and conversion |
+| [MetaCubeX/meta-rules-dat](https://github.com/MetaCubeX/meta-rules-dat) | Bundled GeoIP, GeoSite, and other routing databases |
+| [Node.js](https://github.com/nodejs/node) | Runtime for the local Sub-Store service on desktop and Android |
+| [Tauri](https://github.com/tauri-apps/tauri) | Native application framework and platform integration |
+| [React](https://github.com/react/react) | Application UI |
+| [Phosphor Icons](https://github.com/phosphor-icons/core) | Interface icons |
+
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party licenses, source references, and local adaptations.
+
+## Acknowledgments
+
+Thanks to the following supporters for providing model API access, usage credits, and other resources used to build PP Clash through vibe coding.
+
+### Resource support
+
+- [Xlinks](https://api.xlinks.site/)
+- [Agent Router](https://agentrouter.org/)
+- [Any Router](https://anyrouter.top/)
+- [千刀佬](https://linux.do/u/andrew-hh)
+
+*Listed in no particular order.*
+
+## License
 
 Licensed under [AGPL-3.0-only](LICENSE). Third-party notices are available in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

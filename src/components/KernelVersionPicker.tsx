@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { api, type KernelReleaseInfo, type KernelVersionInfo } from '../core/api';
-import { Dialog } from './Dialog';
+import { Dialog, DialogBody } from './Dialog';
 import { EmptyState, ReadError, Spinner } from './ui';
 import { IconCheck, IconDownload, IconRefresh, IconSearch, IconX } from './icons';
 
@@ -53,7 +53,7 @@ export function KernelVersionPicker({ open, installed, proxyUrl, disabled, onClo
         <button type="button" className="icon-btn" aria-label="刷新内核版本列表" title="刷新版本列表" disabled={loading} onClick={() => void load()}>{loading ? <Spinner small /> : <IconRefresh size={16} />}</button>
       </div>
       {error && <ReadError message={error} busy={loading} onRetry={() => void load(retryPage.current)} />}
-      <div className="kernel-picker-scroll">
+      <DialogBody className="kernel-picker-scroll">
         {loading && !versions.length ? <EmptyState compact title="正在获取官方版本…" loading /> : !filtered.length && !error ? <EmptyState compact title={query ? '没有匹配的版本' : '暂无适用于本机的版本'} desc={more && page > 0 ? '可继续加载更早的版本。' : undefined} /> : null}
         <div className="kernel-picker-grid" role="group" aria-label="可下载的内核版本">
           {filtered.map(item => <button key={item.version} type="button" className="kernel-picker-option" aria-label={`选择 ${item.version}`} aria-pressed={selected === item.version} onClick={() => setSelected(item.version)}>
@@ -61,7 +61,7 @@ export function KernelVersionPicker({ open, installed, proxyUrl, disabled, onClo
           </button>)}
         </div>
         {more && page > 0 && <button type="button" className="btn btn-ghost kernel-picker-more" disabled={loading} onClick={() => void load(page + 1)}>{loading ? <Spinner small /> : null}加载更多版本</button>}
-      </div>
+      </DialogBody>
       <div className="kernel-picker-footer"><span className="field-hint">{selected || `已加载 ${versions.length} 个版本`}</span><div>
         <button type="button" className="btn btn-ghost" disabled={disabled} onClick={onClose}>取消</button>
         <button type="button" className="btn btn-primary" disabled={!selected || isInstalled(selected) || disabled || loading} onClick={() => onDownload(selected)}><IconDownload size={14} />{selected && isInstalled(selected) ? '已安装' : '下载版本'}</button>

@@ -34,7 +34,9 @@ done
 python3 scripts/prepare-android-geodata.py
 mobile="v0.0.0-20261117202452-47699113848a"
 go install "golang.org/x/mobile/cmd/gomobile@$mobile" "golang.org/x/mobile/cmd/gobind@$mobile"
-core_work="$work/patched-core"
+# Build artifacts may be offloaded through a symlink; prepared sources must
+# remain inside the project's cache to satisfy prepare-android-core.py's guard.
+core_work="$root/.cache/android-core-patched"
 python3 scripts/prepare-android-core.py --output "$core_work"
 (
   # Gomobile generates a module of its own: use the prepared workspace's

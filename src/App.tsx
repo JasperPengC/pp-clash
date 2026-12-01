@@ -2,10 +2,11 @@ import { asyncView } from './components/AsyncView';
 import { useEffect, useRef, useState } from 'react';
 import { emit, listen } from '@tauri-apps/api/event';
 import { Sidebar, type PageKey } from './components/Sidebar';
+import { AppUpdateDialog, AppUpdateNotice } from './components/AppUpdate';
 import { useApp } from './store/app';
 import type { OutboundMode, ToastKind } from './domain/app';
 import { api, isTauri } from './core/api';
-import { IconAlert, IconCheck, IconDownload, IconInfo, IconSettings, IconX } from './components/icons';
+import { IconAlert, IconCheck, IconInfo, IconSettings } from './components/icons';
 import { BrandCat } from './components/BrandCat';
 import { WindowsTitlebar } from './components/WindowsTitlebar';
 import { isLinux, isWindows } from './core/platform';
@@ -100,10 +101,6 @@ export default function App() {
   const [page, setPage] = useState<PageKey>(initialPage);
   const toast = useApp((s) => s.toast);
   const clearToast = useApp((s) => s.clearToast);
-  const updateInfo = useApp((s) => s.updateInfo);
-  const dismissUpdate = useApp((s) => s.dismissUpdate);
-  const downloadUpdate = useApp((s) => s.downloadUpdate);
-  const downloadingUpdate = useApp((s) => s.downloadingUpdate);
   const elevationPrompt = useApp((s) => s.elevationPrompt);
   const elevationBusy = useApp((s) => s.elevationBusy);
   const confirmElevation = useApp((s) => s.confirmElevation);
@@ -199,7 +196,7 @@ export default function App() {
 
   // 侧栏版本号/关于入口点击检查更新
   useEffect(() => {
-    const handle = () => void useApp.getState().checkUpdate(false);
+    const handle = () => useApp.getState().showUpdate();
     window.addEventListener('ppclash:check-update', handle);
     return () => window.removeEventListener('ppclash:check-update', handle);
   }, []);
@@ -261,40 +258,7 @@ export default function App() {
         <WorkspaceToolbar onSettings={() => setPage('settings')} settingsActive={page === 'settings'} />
       <main className="content desktop-main">
         <div className="workspace-watermark" aria-hidden="true"><BrandCat size={560} /></div>
-        {updateInfo && (
-          <div className="update-banner" role="status">
-            <span className="update-banner-icon">
-              <IconDownload size={14} />
-            </span>
-            <span className="update-banner-text">
-              新版本 {updateInfo.version}
-              {updateInfo.notes ? ` · ${updateInfo.notes}` : ''}
-            </span>
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => void api.openExternalUrl(updateInfo.url)}
-            >
-              查看更新
-            </button>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              disabled={downloadingUpdate}
-              onClick={() => void downloadUpdate()}
-            >
-              {downloadingUpdate ? '下载中…' : '下载更新'}
-            </button>
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="关闭更新提示"
-              onClick={dismissUpdate}
-            >
-              <IconX size={13} />
-            </button>
-          </div>
-        )}
+        <AppUpdateNotice />
         {/* 概览常驻挂载：切换页面不再重置流量曲线/服务探测等状态 */}
         <div className="page-anim" style={{ display: page === 'overview' ? undefined : 'none' }}>
           <OverviewPage active={windowVisible && page === 'overview'} />
@@ -317,6 +281,7 @@ export default function App() {
           </div>
         )}
 
+        <AppUpdateDialog />
           <Dialog open={elevationPrompt} labelledBy="elevation-title" describedBy="elevation-description" busy={elevationBusy} onDismiss={cancelElevation}>
               <div className="modal-title" id="elevation-title">开启 TUN 需要管理员权限</div>
               <div className="modal-desc" id="elevation-description">

@@ -96,12 +96,14 @@ it('主区左上设置图标与右侧模式切换共用工具栏，运行状态�
 });
 
 it('主区更新提示的图标操作带名称，切页仍沿原有回调更新当前页', async () => {
-  useApp.setState({ updateInfo: { version: '9.0.0', url: 'https://example.com/update', notes: '' } });
+  useApp.setState({ updateInfo: { version: '9.0.0', url: 'https://example.com/update', notes: '', sha256: null }, updatePhase: 'available' });
   await act(async () => root.render(createElement(App)));
-  const close = host.querySelector<HTMLButtonElement>('.update-banner .icon-btn')!;
-  expect(close.getAttribute('aria-label')).toBe('关闭更新提示');
+  const close = host.querySelector<HTMLButtonElement>('.app-update-notice .icon-btn')!;
+  expect(close.getAttribute('aria-label')).toBe('收起更新提示');
   await act(async () => close.click());
-  expect(host.querySelector('.update-banner')).toBeNull();
+  expect(host.querySelector('.app-update-notice')).toBeNull();
+  expect(useApp.getState().updateInfo?.version).toBe('9.0.0');
+  expect(host.querySelector('.app-update-status')).not.toBeNull();
   const settings = host.querySelector<HTMLButtonElement>('.workspace-toolbar [aria-label="打开设置"]')!;
   await act(async () => settings.click());
   await act(async () => { await vi.dynamicImportSettled(); });

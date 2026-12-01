@@ -1,6 +1,7 @@
 import { useApp } from '../store/app';
 import { APP_VERSION } from '../core/update';
 import { Spinner } from './ui';
+import { updatePercent, updatePhaseLabel } from '../domain/app-update';
 
 /**
  * 默认是低调的纯文本版本号；悬浮时变成胶囊，并提示可检查更新。
@@ -9,17 +10,21 @@ import { Spinner } from './ui';
 export function VersionBadge({ className = '' }: { className?: string }) {
   const checking = useApp((s) => s.checkingUpdate);
   const updateInfo = useApp((s) => s.updateInfo);
+  const phase = useApp(s => s.updatePhase);
+  const failure = useApp(s => s.updateFailure);
+  const progress = useApp(s => s.updateProgress);
+  const percent = phase === 'downloading' ? updatePercent(progress) : null;
+  const label = updateInfo || phase === 'failed' ? `${updatePhaseLabel(phase, failure)}${percent === null ? '' : `，${percent}%`}，查看更新` : '检查更新';
 
   return (
     <button
       type="button"
       className={`version-badge${updateInfo ? ' has-update' : ''}${className ? ` ${className}` : ''}`}
-      data-tip={updateInfo ? `发现新版本 ${updateInfo.version}` : '检查更新'}
-      aria-label={updateInfo ? `发现新版本 ${updateInfo.version}` : '检查更新'}
-      disabled={checking}
-      onClick={() => void useApp.getState().checkUpdate(false)}
+      data-tip={label}
+      aria-label={label}
+      onClick={() => useApp.getState().showUpdate()}
     >
-      {checking ? <Spinner small /> : <span>{APP_VERSION}</span>}
+      {checking ? <Spinner small /> : <span>{percent === null ? APP_VERSION : `${percent}%`}</span>}
       {updateInfo && <i className="version-dot" aria-hidden="true" />}
     </button>
   );

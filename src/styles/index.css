@@ -4,6 +4,7 @@
 @import './legacy-components.css';
 @import './legacy-pages.css';
 @import './legacy-platform.css';
+@import './dialog.css';
 @import './legacy-compatibility.css';
 @import './typography.css';
 @import './desktop.css';

@@ -61,6 +61,7 @@ mod sysproxy;
 #[cfg(desktop)]
 mod tray;
 mod update;
+mod update_download;
 #[cfg(desktop)]
 mod watchdog;
 

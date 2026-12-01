@@ -14,7 +14,7 @@ export { DEFAULT_SETTINGS } from '../domain/settings';
 import { create } from 'zustand';
 import { createSettingsApplication, type SettingsApplicationOptions, type SettingsApplicationResult } from '../application/apply-runtime-settings';
 import { Lifecycle } from '../core/lifecycle';
-import { api, DATA_DIR, isTauri, setMihomoBase, setMihomoSecret } from '../core/api';
+import { api, DATA_DIR, isTauri, previewMode, setMihomoBase, setMihomoSecret } from '../core/api';
 import { generateConfig, type ConfigStats, type RuleEditState } from '../core/generator';
 import type { AppUpdateInfo, WebDavRestore } from '../core/api';
 import type { Finding } from '../core/audit';
@@ -30,6 +30,8 @@ import { DEFAULT_LATENCY_URL, GITHUB_LATENCY_URL, groupLatencyTarget, latencyTes
 import type { DelayTestOptions, LatencyResult } from '../core/latency-batch';
 import { readProxyConfiguration } from '../core/proxy-domain';
 import { normalizeSubscriptionUrl, sameSubscriptionUrl, subscriptionFileName } from '../core/subscription-source';
+import { listenAppUpdateProgress } from '../core/app-update-events';
+import type { AppUpdatePhase, AppUpdateFailure, UpdateProgress } from '../domain/app-update';
 
 export interface SavedWebDavRestore { savedWebDav: true; name: string; passphrase: string; digest: string }
 
@@ -41,6 +43,13 @@ interface AppStore {
   downloadingUpdate: boolean;
   updateError: string | null;
   updateCheckedAt: number | null;
+  updatePhase: AppUpdatePhase;
+  updateProgress: UpdateProgress | null;
+  updatePackagePath: string | null;
+  updateFailure: AppUpdateFailure;
+  updateDialogOpen: boolean;
+  updateDismissed: boolean;
+  installingUpdate: boolean;
   /** Windows 是否以管理员权限运行。 */
   elevated: boolean;
   /** 是否显示「TUN 需要管理员」确认框。 */
@@ -146,6 +155,9 @@ interface AppStore {
   checkUpdate: (silent?: boolean) => Promise<void>;
   downloadUpdate: () => Promise<void>;
   dismissUpdate: () => void;
+  showUpdate: () => void;
+  closeUpdate: () => void;
+  installUpdate: () => Promise<void>;
   confirmElevation: () => Promise<void>;
   cancelElevation: () => void;
 }
@@ -599,6 +611,13 @@ export const useApp = create<AppStore>((set, get) => ({
   downloadingUpdate: false,
   updateError: null,
   updateCheckedAt: null,
+  updatePhase: 'idle',
+  updateProgress: null,
+  updatePackagePath: null,
+  updateFailure: null,
+  updateDialogOpen: false,
+  updateDismissed: false,
+  installingUpdate: false,
   elevated: true,
   elevationPrompt: false,
   elevationBusy: false,
@@ -637,43 +656,86 @@ export const useApp = create<AppStore>((set, get) => ({
   dataDir: '',
 
   checkUpdate: async (silent = false) => {
-    if (!isTauri || get().checkingUpdate || get().downloadingUpdate) return;
-    set({ checkingUpdate: true, updateError: null });
+    if ((!isTauri && !previewMode) || get().checkingUpdate || get().downloadingUpdate || get().installingUpdate) return;
+    const previous = get();
+    set({ checkingUpdate: true, updatePhase: 'checking', updateError: null, updateFailure: null,
+      ...(!silent ? { updateDialogOpen: true } : {}) });
     try {
       const info = await api.checkGithubUpdate(UPDATE_REPO, APP_VERSION);
-      set({ updateInfo: info, checkingUpdate: false, updateCheckedAt: Date.now() });
+      const keepPackage = info && previous.updatePackagePath && info.version === previous.updateInfo?.version
+        && info.url === previous.updateInfo.url && info.sha256 === previous.updateInfo.sha256;
+      set({ updateInfo: info, checkingUpdate: false, updateCheckedAt: Date.now(),
+        updatePhase: info ? keepPackage ? 'ready' : 'available' : 'idle',
+        updatePackagePath: keepPackage ? previous.updatePackagePath : null, updateProgress: null,
+        updateDismissed: false });
       if (!silent) {
         if (info) get().notify('info', `发现新版本 ${info.version}`);
         else get().notify('success', '已是最新版本');
       }
     } catch (e) {
-      set({ checkingUpdate: false, updateInfo: null, updateError: errorText(e) });
+      set({ checkingUpdate: false, updateInfo: null, updatePackagePath: null, updateProgress: null,
+        updatePhase: 'failed', updateFailure: 'check', updateError: errorText(e) });
       if (!silent) get().notify('error', `检查更新失败：${errorText(e)}`);
     }
   },
 
   downloadUpdate: async () => {
     const info = get().updateInfo;
-    if (!info || get().downloadingUpdate) return;
-    if (!info.sha256) {
-      get().notify('error', '更新源未提供 sha256，出于安全考虑已拒绝下载');
+    if (!info || get().downloadingUpdate || get().checkingUpdate || get().installingUpdate) return;
+    if (!/^[a-f\d]{64}$/i.test(info.sha256 ?? '')) {
+      const message = '发布包缺少有效的 SHA-256 校验信息，请前往发布页查看';
+      set({ updatePhase: 'failed', updateFailure: 'download', updateError: message, updatePackagePath: null });
+      get().notify('error', message);
       return;
     }
-    set({ downloadingUpdate: true });
-    let downloaded = false;
+    const downloadId = crypto.randomUUID();
+    const startedAt = Date.now();
+    set({ downloadingUpdate: true, updatePhase: 'downloading', updateError: null, updateFailure: null, updatePackagePath: null,
+      updateProgress: { downloadId, phase: 'downloading', received: 0, total: info.size && info.size > 0 ? info.size : null, bytesPerSecond: 0, remainingSeconds: null } });
+    let dispose: (() => void) | undefined;
     try {
-      const path = await api.downloadAppUpdate(info.url, info.sha256);
-      downloaded = true;
-      await api.openDownloadedUpdate(path);
-      get().notify('success', isAndroid ? '请在系统安装器中确认更新' : `更新包已下载：${info.version}`);
-      set({ downloadingUpdate: false });
+      dispose = await listenAppUpdateProgress(progress => {
+        const current = get();
+        if (!current.downloadingUpdate || progress.downloadId !== downloadId
+          || progress.received < (current.updateProgress?.received ?? 0)
+          || (current.updatePhase === 'verifying' && progress.phase === 'downloading')) return;
+        const elapsed = Math.max(0.001, (Date.now() - startedAt) / 1000);
+        const bytesPerSecond = progress.received / elapsed;
+        set({ updatePhase: progress.phase, updateProgress: { ...progress, bytesPerSecond,
+          remainingSeconds: progress.total && bytesPerSecond > 0 ? Math.max(0, Math.ceil((progress.total - progress.received) / bytesPerSecond)) : null } });
+      });
+      const path = await api.downloadAppUpdate(info.url, info.sha256, downloadId);
+      if (!path) throw new Error('更新包未保存，请重新下载');
+      set({ updatePhase: 'ready', updatePackagePath: path });
+      get().notify('success', `更新包已校验，可以安装 ${info.version}`);
     } catch (e) {
+      set({ updatePhase: 'failed', updateFailure: 'download', updateError: errorText(e), updatePackagePath: null });
+      get().notify('error', `下载更新失败：${errorText(e)}`);
+    } finally {
       set({ downloadingUpdate: false });
-      get().notify('error', `${downloaded ? '无法安装更新' : '下载更新失败'}：${errorText(e)}`);
+      dispose?.();
     }
   },
 
-  dismissUpdate: () => set({ updateInfo: null }),
+  dismissUpdate: () => set({ updateDismissed: true, updateDialogOpen: false }),
+  closeUpdate: () => set({ updateDialogOpen: false, ...(get().downloadingUpdate ? { updateDismissed: true } : {}) }),
+  showUpdate: () => {
+    set({ updateDialogOpen: true });
+    if (!get().updateInfo && get().updatePhase === 'idle') void get().checkUpdate(false);
+  },
+  installUpdate: async () => {
+    const path = get().updatePackagePath;
+    if (!path || get().installingUpdate || get().downloadingUpdate || get().checkingUpdate) return;
+    set({ installingUpdate: true, updateError: null, updateFailure: null });
+    try {
+      await api.openDownloadedUpdate(path);
+      set({ updatePhase: 'installer-opened' });
+      get().notify('success', isAndroid ? '请在系统安装器中确认更新' : '安装器已打开，请确认安装');
+    } catch (e) {
+      set({ updatePhase: 'failed', updateFailure: 'install', updateError: errorText(e) });
+      get().notify('error', `无法安装更新：${errorText(e)}`);
+    } finally { set({ installingUpdate: false }); }
+  },
 
   confirmElevation: async () => {
     if (get().elevationBusy) return;

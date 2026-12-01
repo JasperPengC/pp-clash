@@ -85,26 +85,6 @@
 .win-resize.bottom-right { bottom: 0; right: 0; width: 10px; height: 10px; cursor: nwse-resize; }
 
 /* 管理员权限确认弹窗 */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 3000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgb(0 0 0 / 0.45);
-  backdrop-filter: blur(2px);
-}
-
-.modal-card {
-  width: min(420px, calc(100vw - 48px));
-  padding: 20px;
-  border-radius: 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: 0 18px 60px rgb(0 0 0 / 0.35);
-}
-
 .modal-desc {
   margin-top: 8px;
 }
