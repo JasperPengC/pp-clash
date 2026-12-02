@@ -113,7 +113,7 @@ CI 从固定源码和依赖锁重建 Sub-Store 引擎，桌面测试及安装包
 
 需要更新该依赖时，由独立的 [Android Node 运行时依赖工作流](.github/workflows/android-runtime.yml)从固定源码构建两种运行时。依赖 Release 不会替代应用的最新版本入口。
 
-手动运行 Release 工作流默认只构建。公开发布需要匹配应用版本的 `v` 标签，并明确启用发布选项；推送版本标签也会进入发布流程。
+应用正式发布由推送 `main` 上与应用版本一致的 `vX.Y.Z` 标签触发。GitHub Actions 构建并校验安装包、对应源码和许可材料，通过后一起发布。详见[发版步骤](CONTRIBUTING.md#发版流程)。
 
 ## 开源项目
 

@@ -41,6 +41,12 @@ function trustedPreflight(workflow, file, condition) {
 
 function releaseContracts(workflow, file) {
   trustedPreflight(workflow, file);
+  const push = workflow.on?.push;
+  if (!isObject(workflow.on) || Object.keys(workflow.on).length !== 1 ||
+      !isObject(push) || Object.keys(push).length !== 1 ||
+      !Array.isArray(push.tags) || push.tags.length !== 1 || push.tags[0] !== 'v*') {
+    fail(file, 'the application release event must be a version tag push only');
+  }
   for (const id of Object.keys(workflow.jobs || {})) {
     if (id !== 'preflight' && !dependsOn(workflow, id, 'preflight')) fail(file, `${id} must be gated by trusted preflight`);
     const job = workflow.jobs[id];
@@ -62,6 +68,10 @@ function releaseContracts(workflow, file) {
   }
   const publish = workflow.jobs?.publish;
   if (publish?.environment !== 'release') fail(file, 'publish must use the release environment');
+  if (expression(publish?.if) !== "github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')" ||
+      !needs(publish).includes('verify-artifacts')) {
+    fail(file, 'publish requires a version tag push and successful artifact verification');
+  }
 }
 
 function androidContracts(workflow, file) {

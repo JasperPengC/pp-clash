@@ -18,6 +18,18 @@
 
 本项目依 [AGPL-3.0-only](LICENSE) 发布，第三方组件依各自许可证提供。维护和内容管理规则不为开源许可追加商业、地域或用途限制。
 
+## 发版流程
+
+1. 确认各处应用版本一致，运行 `bash scripts/ci.sh preflight`，将发版改动合并到 `main`。
+2. 为已合并的发版提交创建并推送与 `package.json` 版本一致的 `vX.Y.Z` 标签。例如应用版本为 `0.2.6` 时，标签为 `v0.2.6`。
+3. 标签推送是应用正式发版的唯一入口。GitHub Actions 在 [Release 工作流](.github/workflows/release.yml)中检查标签和提交，构建各平台安装包与对应源码，并在产物和校验值全部验证通过后发布 GitHub Release。安装包、源码、许可材料和校验清单由工作流一并上传。
+
+如果构建遇到临时故障，可在原标签的 Actions 运行中重试失败的任务。需要独立验收时，使用 [CI 工作流](.github/workflows/ci.yml)。
+
+## Release process
+
+Run `bash scripts/ci.sh preflight` and merge the release changes into `main`. Create and push a `vX.Y.Z` tag at that commit, matching the version in `package.json`. This triggers the [Release workflow](.github/workflows/release.yml), which builds and verifies the installers, corresponding source, licenses, and checksums, then publishes them together. For a transient build failure, rerun the failed jobs in the original tag run. Use the [CI workflow](.github/workflows/ci.yml) for standalone checks.
+
 ## English summary
 
 Technical bug reports, feature requests and focused pull requests are welcome. Use synthetic examples and report actual validation. Do not post credentials, real subscriptions, browsing records or unreviewed diagnostics. Follow the security policy for vulnerabilities. Promotion, sales, referrals and sponsorship conditional on promotion are outside this project's collaboration scope. Existing open-source license rights remain unchanged.
