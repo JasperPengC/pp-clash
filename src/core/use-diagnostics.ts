@@ -3,6 +3,7 @@ import { api, type ServiceProbe } from './api';
 import { DiagnosticCache, DiagnosticEpoch } from './diagnostic-cache';
 import { checkWebRtc, describeWebRtc } from './selfcheck';
 import { checkWebRtcProtection } from './webrtc-protection';
+import type { NetworkDiagnosticsMode } from '../domain/network-diagnostics';
 
 type IpResult = Awaited<ReturnType<typeof api.leakCheckIp>> | null;
 type IpQuality = Awaited<ReturnType<typeof api.checkIpQuality>>;
@@ -11,18 +12,27 @@ type LeakRow = { id: string; label: string; status: 'ok' | 'warn' | 'bad' | 'inf
 interface Input {
   active: boolean; connected: boolean; routeKey: string;
   mixedPort: number; dnsPort: number; tun: boolean; githubNode: string; blockWebRtc?: boolean;
+  mode?: NetworkDiagnosticsMode;
 }
 
 export function useRouteDiagnostics(input: Input) {
   const { active, connected, routeKey, mixedPort, dnsPort, tun, githubNode, blockWebRtc } = input;
+  const mode = input.mode === 'automatic' || input.mode === 'manual' ? input.mode : 'ask';
+  const permission = useRef({ active, connected, mode });
+  permission.current = { active, connected, mode };
   const [manualRevision, setManualRevision] = useState(0);
   const manualPending = useRef(false);
+  const pendingContext = `${mode}:${routeKey}`;
+  const previousContext = useRef(pendingContext);
+  if (previousContext.current !== pendingContext) manualPending.current = false;
+  previousContext.current = pendingContext;
   const epochTracker = useRef(new DiagnosticEpoch());
-  const epoch = epochTracker.current.update(`${manualRevision}:${routeKey}`);
+  const epoch = epochTracker.current.update(`${mode}:${connected}:${manualRevision}:${routeKey}`);
   const cacheKey = `${epoch}:${routeKey}`;
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const current = () => mounted.current && epochTracker.current.isCurrent(epoch);
+  const current = () => mounted.current && epochTracker.current.isCurrent(epoch)
+    && permission.current.active && permission.current.connected && permission.current.mode !== 'ask';
   const ipCache = useRef(new DiagnosticCache<IpResult>());
   const serviceCache = useRef(new DiagnosticCache<{ map: ServiceMap; at: number }>());
   const qualityCache = useRef(new DiagnosticCache<{ quality: IpQuality | null; error: string | null; at: number }>());
@@ -41,7 +51,7 @@ export function useRouteDiagnostics(input: Input) {
   const [leakPhase, setLeakPhase] = useState<'idle' | 'running' | 'done'>('idle');
 
   const readIp = useCallback(async (force = false) => {
-    if (!connected) return null;
+    if (!current()) return null;
     setEgressLoading(true);
     const ip = await ipCache.current.run(cacheKey, () => api.leakCheckIp(mixedPort, tun).catch(() => null), force);
     if (current()) { setEgress(ip?.proxied ?? null); setEgressLoading(false); }
@@ -49,7 +59,7 @@ export function useRouteDiagnostics(input: Input) {
   }, [connected, cacheKey, mixedPort, tun]);
 
   const runServiceProbe = useCallback(async (force = true) => {
-    if (!connected) return;
+    if (!current()) return;
     setServicesLoading(true);
     const result = await serviceCache.current.run(`${cacheKey}|${githubNode}`, async () => {
       const map: ServiceMap = {};
@@ -65,7 +75,7 @@ export function useRouteDiagnostics(input: Input) {
   }, [connected, cacheKey, githubNode]);
 
   const loadIpQuality = useCallback(async (force = true) => {
-    if (!connected) return;
+    if (!current()) return;
     setIpQualityLoading(true);
     const ip = await readIp(force);
     if (!current()) return;
@@ -86,7 +96,7 @@ export function useRouteDiagnostics(input: Input) {
   }, [connected, cacheKey, readIp]);
 
   const runLeakCheck = useCallback(async (force = true) => {
-    if (!connected) return;
+    if (!current()) return;
     setLeakPhase('running');
     const rows = await leakCache.current.run(cacheKey, async () => {
       const [ip, dns, rtc, protection] = await Promise.all([
@@ -118,7 +128,8 @@ export function useRouteDiagnostics(input: Input) {
   }, [cacheKey]);
 
   useEffect(() => {
-    if (!active || !connected) return;
+    if (!active || !connected || mode === 'ask') { manualPending.current = false; return; }
+    if (mode !== 'automatic' && !manualPending.current) return;
     // 同一出口切页/重新开窗只读缓存；真正变化后稳定 5 秒才探测。
     const timer = window.setTimeout(() => {
       manualPending.current = false;
@@ -127,10 +138,14 @@ export function useRouteDiagnostics(input: Input) {
       void runLeakCheck(false);
     }, manualPending.current ? 0 : 5000);
     return () => window.clearTimeout(timer);
-  }, [active, connected, routeKey, runServiceProbe, loadIpQuality, runLeakCheck]);
+  }, [active, connected, mode, routeKey, runServiceProbe, loadIpQuality, runLeakCheck]);
 
   // 手动刷新统一更新这一出口的诊断快照，避免新 IP 混用旧质量/泄漏结果。
-  const refresh = () => { manualPending.current = true; setManualRevision(v => v + 1); };
+  const refresh = () => {
+    const allowed = permission.current;
+    if (!allowed.active || !allowed.connected || allowed.mode === 'ask') return;
+    manualPending.current = true; setManualRevision(v => v + 1);
+  };
   return { egress, egressLoading, egressCountry, serviceMap, servicesLoading, servicesAt,
     ipQuality, ipQualityLoading, ipQualityError, ipQualityAt, leakRows, leakPhase,
     runServiceProbe: refresh, loadIpQuality: refresh, runLeakCheck: refresh };

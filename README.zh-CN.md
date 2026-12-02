@@ -18,9 +18,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/JasperPengC/pp-clash?style=flat-square" alt="AGPL-3.0-only 许可证"></a>
 </p>
 
-> **重要：PP Clash 不提供代理节点或订阅服务。** 请自行准备订阅或配置文件。
+> **PP Clash 仅提供客户端。** 本项目不运营、销售、分销或推荐代理节点与订阅服务，请自行准备配置；不接收推广、返利或以推广为条件的赞助。详见[项目政策](PROJECT_POLICY.md)。
 
-<p align="center"><a href="#功能">功能</a> · <a href="#android">Android</a> · <a href="#下载安装">下载安装</a> · <a href="#安全防护">安全防护</a> · <a href="#开源项目">开源项目</a> · <a href="#致谢">致谢</a></p>
+<p align="center"><a href="#功能">功能</a> · <a href="#android">Android</a> · <a href="#下载安装">下载安装</a> · <a href="#安全防护">安全防护</a> · <a href="#项目边界与反馈">项目政策</a> · <a href="#开源项目">开源项目</a></p>
 
 <p align="center">
   <picture>
@@ -93,11 +93,17 @@ Android 更新需要使用相同正式证书签名的安装包。本地测试 AP
 
 ## 安全防护
 
-DNS 与 WebRTC 防护已纳入默认配置：启用加密 DNS、按规则解析和 Fake-IP，并关闭 IPv6。规则模式下还会加入 STUN 阻断规则。桌面端安全页面可以检查当前运行中的 DNS 与 STUN 设置，并在应用内检测 WebRTC 候选。
+默认 DNS 策略使用加密解析器、按规则解析与 Fake-IP，并关闭 IPv6。引导 DNS 可能使用明文，覆写也可改变最终配置。规则模式下还会加入针对部分 STUN 端口的阻断规则；这不等于关闭系统或其他应用的 WebRTC。桌面端安全页面可以检查当前运行中的 DNS 与 STUN 设置，并在应用内检测 WebRTC 候选。
 
 桌面端系统代理不接管 UDP，WebRTC 等协议使用的 UDP 流量需要通过 TUN 接管；Android 使用系统 VPN 服务。这些防护取决于实际生效的配置和流量接管情况，不代表所有浏览器、应用或网络路径都不会泄漏。
 
 Sub-Store 处理脚本在本地 Node.js 服务中运行，具有文件和网络访问能力，请只运行可信来源的脚本。
+
+## 项目边界与反馈
+
+请阅读[项目政策](PROJECT_POLICY.md)、[隐私说明](PRIVACY.md)、[贡献指南](CONTRIBUTING.md)和[安全报告](SECURITY.md)。自 0.2.6 起，桌面端首次网络诊断前会说明第三方请求，自动诊断默认关闭。启动时检查更新可在设置中关闭。诊断包在本地导出，分享前需人工检查。公开 Issue 和 PR 中不要提交真实订阅、凭据、访问记录或未经检查的诊断包。
+
+这些说明用于介绍应用行为与维护政策，不承诺匿名、全部路径无泄漏或法律免责，也不为开源许可追加商业、地域或用途限制。具体法律义务取决于适用法律与实际活动。
 
 ## 构建与发布检查
 
@@ -125,19 +131,6 @@ PP Clash 基于 Tauri、Rust、React 和 TypeScript 构建，并使用以下开�
 
 第三方许可证、源码来源和本地适配说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-## 致谢
-
-感谢以下支持方提供模型 API、调用额度等资源，支持 PP Clash 的 vibe coding 开发。
-
-### 开发资源支持
-
-- [Xlinks](https://api.xlinks.site/)
-- [Agent Router](https://agentrouter.org/)
-- [Any Router](https://anyrouter.top/)
-- [千刀佬](https://linux.do/u/andrew-hh)
-
-*以上排名不分先后。*
-
 ## 许可
 
-项目采用 [AGPL-3.0-only](LICENSE) 许可证。第三方组件许可信息见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+项目采用 [AGPL-3.0-only](LICENSE) 许可证。第三方组件许可信息见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，对应源码、构建输入与发布交付方式见 [SOURCE_CODE.md](SOURCE_CODE.md)。

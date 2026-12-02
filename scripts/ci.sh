@@ -41,6 +41,7 @@ prepare_service_engine() {
 
 check_workflows() {
   log "GitHub Actions 工作流校验"
+  node scripts/check-workflow-policy.mjs
   if [ -n "${ACTIONLINT:-}" ]; then
     "$ACTIONLINT" -shellcheck='' .github/workflows/*.yml
   else

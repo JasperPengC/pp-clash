@@ -143,6 +143,9 @@ export interface AppSettings {
   updateFeedUrl: string;
   /** 启动时自动检查应用更新。 */
   updateCheckOnLaunch: boolean;
+  /** 可选外部网络诊断；未选择时先展示告知。 */
+  networkDiagnostics: import('./network-diagnostics').NetworkDiagnosticsMode;
+  networkDiagnosticsNoticeVersion: number;
 }
 
 export type OutboundMode = 'rule' | 'global' | 'direct';

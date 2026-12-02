@@ -32,7 +32,7 @@ pub struct DnsCheck {
 
 /// 探测公网出口 IP。proxy 为 None 时强制直连（no_proxy，无视环境变量）。
 async fn fetch_exit_ip(proxy_port: Option<u16>) -> Option<String> {
-    let mut builder = reqwest::Client::builder().timeout(Duration::from_secs(8));
+    let mut builder = reqwest::Client::builder().https_only(true).timeout(Duration::from_secs(8));
     builder = match proxy_port {
         Some(p) => builder.proxy(reqwest::Proxy::all(format!("http://127.0.0.1:{p}")).ok()?),
         None => builder.no_proxy(),

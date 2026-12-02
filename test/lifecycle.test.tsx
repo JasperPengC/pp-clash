@@ -29,6 +29,93 @@ beforeEach(() => {
 });
 afterEach(async () => { await act(async () => root.unmount()); vi.useRealTimers(); vi.clearAllMocks(); });
 
+it.each([undefined, 'ask', 'manual', 'invalid'])('诊断模式 %s 不自动发送外部请求', async mode => {
+  let result!: ReturnType<typeof useRouteDiagnostics>;
+  function View() {
+    result = useRouteDiagnostics({ active: true, connected: true, routeKey: 'A', mixedPort: 1,
+      dnsPort: 2, tun: true, githubNode: 'A', mode: mode as any });
+    return null;
+  }
+  await act(async () => root.render(createElement(View)));
+  await act(async () => vi.advanceTimersByTimeAsync(600_000));
+  expect(api.leakCheckIp).not.toHaveBeenCalled();
+  expect(api.leakCheckDns).not.toHaveBeenCalled();
+  expect(api.probeService).not.toHaveBeenCalled();
+  expect(api.checkIpQuality).not.toHaveBeenCalled();
+  expect(checkWebRtc).not.toHaveBeenCalled();
+  if (mode !== 'manual') {
+    await act(async () => result.runServiceProbe());
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+    expect(api.leakCheckIp).not.toHaveBeenCalled();
+    expect(api.probeService).not.toHaveBeenCalled();
+  }
+});
+
+it('手动模式只响应本次点击，切换出口后不会自动检测', async () => {
+  let result!: ReturnType<typeof useRouteDiagnostics>;
+  function View({ routeKey = 'A' }) {
+    result = useRouteDiagnostics({ active: true, connected: true, routeKey, mixedPort: 1,
+      dnsPort: 2, tun: true, githubNode: 'A', mode: 'manual' });
+    return null;
+  }
+  await act(async () => root.render(createElement(View)));
+  await act(async () => result.runServiceProbe());
+  await act(async () => vi.advanceTimersByTimeAsync(1));
+  expect(api.leakCheckIp).toHaveBeenCalledTimes(1);
+  expect(api.probeService).toHaveBeenCalledTimes(5);
+  await act(async () => root.render(createElement(View, { routeKey: 'B' })));
+  await act(async () => vi.advanceTimersByTimeAsync(600_000));
+  expect(api.leakCheckIp).toHaveBeenCalledTimes(1);
+  expect(api.probeService).toHaveBeenCalledTimes(5);
+});
+
+it('手动检测尚未开始时切换出口，取消旧点击而不检测新出口', async () => {
+  let result!: ReturnType<typeof useRouteDiagnostics>;
+  function View({ routeKey = 'A' }) {
+    result = useRouteDiagnostics({ active: true, connected: true, routeKey, mixedPort: 1,
+      dnsPort: 2, tun: true, githubNode: 'A', mode: 'manual' });
+    return null;
+  }
+  await act(async () => root.render(createElement(View)));
+  await act(async () => result.runServiceProbe());
+  await act(async () => root.render(createElement(View, { routeKey: 'B' })));
+  await act(async () => vi.advanceTimersByTimeAsync(6000));
+  expect(api.leakCheckIp).not.toHaveBeenCalled();
+  expect(api.probeService).not.toHaveBeenCalled();
+});
+
+it('关闭自动诊断会取消稳定等待期内的任务', async () => {
+  function View({ mode }: { mode: 'automatic' | 'manual' }) {
+    useRouteDiagnostics({ active: true, connected: true, routeKey: 'A', mixedPort: 1,
+      dnsPort: 2, tun: true, githubNode: 'A', mode });
+    return null;
+  }
+  await act(async () => root.render(createElement(View, { mode: 'automatic' })));
+  await act(async () => vi.advanceTimersByTimeAsync(4999));
+  await act(async () => root.render(createElement(View, { mode: 'manual' })));
+  await act(async () => vi.advanceTimersByTimeAsync(600_000));
+  expect(api.leakCheckIp).not.toHaveBeenCalled();
+  expect(api.probeService).not.toHaveBeenCalled();
+});
+
+it('关闭自动诊断后迟到的出口响应不启动 IP 查询、不覆盖结果', async () => {
+  let finish!: (value: any) => void;
+  vi.mocked(api.leakCheckIp).mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  let result!: ReturnType<typeof useRouteDiagnostics>;
+  function View({ mode }: { mode: 'automatic' | 'manual' }) {
+    result = useRouteDiagnostics({ active: true, connected: true, routeKey: 'A', mixedPort: 1,
+      dnsPort: 2, tun: true, githubNode: 'A', mode });
+    return null;
+  }
+  await act(async () => root.render(createElement(View, { mode: 'automatic' })));
+  await act(async () => vi.advanceTimersByTimeAsync(5000));
+  await act(async () => root.render(createElement(View, { mode: 'manual' })));
+  await act(async () => finish({ proxied: '2.2.2.2' }));
+  expect(api.checkIpQuality).not.toHaveBeenCalled();
+  expect(result.egress).toBeNull();
+  expect(result.ipQuality).toBeNull();
+});
+
 it('Android 只跟随文档前后台状态，不探测桌面窗口命令', async () => {
   platform.android = true;
   native.listen.mockResolvedValue(() => {});
@@ -70,7 +157,7 @@ it('隐藏事件优先于过期的初始查询，卸载只取消订阅一次', a
 it('稳定出口只诊断一次，切页复用缓存，WebRTC异常也能结束自检', async () => {
   let result!: ReturnType<typeof useRouteDiagnostics>;
   function View({ active = true, routeKey = 'A' }) {
-    result = useRouteDiagnostics({ active, connected: true, routeKey, mixedPort: 1, dnsPort: 2, tun: true, githubNode: 'A' });
+    result = useRouteDiagnostics({ active, connected: true, routeKey, mixedPort: 1, dnsPort: 2, tun: true, githubNode: 'A', mode: 'automatic' });
     return null;
   }
   await act(async () => root.render(createElement(View, {})));
@@ -105,7 +192,7 @@ it('旧出口的慢请求在A→B→A后不能启动后续诊断或覆盖结果'
   vi.mocked(api.leakCheckIp).mockImplementationOnce(() => new Promise(r => { finish = r; }));
   let result!: ReturnType<typeof useRouteDiagnostics>;
   function View({ routeKey }: { routeKey: string }) {
-    result = useRouteDiagnostics({ active: true, connected: true, routeKey, mixedPort: 1, dnsPort: 2, tun: true, githubNode: 'A' });
+    result = useRouteDiagnostics({ active: true, connected: true, routeKey, mixedPort: 1, dnsPort: 2, tun: true, githubNode: 'A', mode: 'automatic' });
     return null;
   }
   await act(async () => root.render(createElement(View, { routeKey: 'A:1' })));
@@ -123,7 +210,7 @@ it('探测命令异常保持未验证与原因，手动刷新恢复且不增加�
   vi.mocked(api.probeService).mockRejectedValueOnce(new Error('控制器认证失败'));
   let result!: ReturnType<typeof useRouteDiagnostics>;
   function View() {
-    result = useRouteDiagnostics({ active: true, connected: true, routeKey: 'A', mixedPort: 1, dnsPort: 2, tun: true, githubNode: 'A' });
+    result = useRouteDiagnostics({ active: true, connected: true, routeKey: 'A', mixedPort: 1, dnsPort: 2, tun: true, githubNode: 'A', mode: 'automatic' });
     return null;
   }
   await act(async () => root.render(createElement(View)));
@@ -147,7 +234,7 @@ it('STUN 运行规则与 WebView 能力独立展示，切页复用核验，不�
     ] });
   let result!: ReturnType<typeof useRouteDiagnostics>;
   function View({ active = true }) {
-    result = useRouteDiagnostics({ active, connected: true, routeKey: 'protected', mixedPort: 1, dnsPort: 2, tun: true, githubNode: 'A', blockWebRtc: true });
+    result = useRouteDiagnostics({ active, connected: true, routeKey: 'protected', mixedPort: 1, dnsPort: 2, tun: true, githubNode: 'A', blockWebRtc: true, mode: 'automatic' });
     return null;
   }
   await act(async () => root.render(createElement(View)));

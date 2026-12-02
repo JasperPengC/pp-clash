@@ -108,12 +108,24 @@ it('新增非活动订阅保留连接及当前统计，导入锁覆盖完整请�
 });
 
 it('安全检测未知结果显示部分未验证，WebRTC异常也能结束', async () => {
-  useApp.setState({ kernelPhase: 'running', tunEnabled: true });
+  useApp.setState({ kernelPhase: 'running', tunEnabled: true,
+    settings: { ...initial.settings, networkDiagnostics: 'manual', networkDiagnosticsNoticeVersion: 1 } });
   vi.mocked(api.leakCheckIp).mockResolvedValue({ proxied: '1.2.3.4', direct: null } as any);
   vi.mocked(api.leakCheckDns).mockResolvedValue({ kernel_alive: true, system_fake_ip: false } as any);
   vi.mocked(checkWebRtc).mockRejectedValue(new Error('unsupported'));
   await render(SecurityPage); await click(byText('开始检测'));
   expect(host.textContent).toContain('部分未验证'); expect(byText('重新检测').disabled).toBe(false);
+});
+
+it('安全页首次手动检测先告知，关闭提示不发出诊断请求', async () => {
+  useApp.setState({ kernelPhase: 'running', tunEnabled: true });
+  await render(SecurityPage); await click(byText('开始检测'));
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain('网络诊断与隐私');
+  expect(api.leakCheckIp).not.toHaveBeenCalled();
+  expect(api.leakCheckDns).not.toHaveBeenCalled();
+  await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  expect(api.leakCheckIp).not.toHaveBeenCalled();
+  expect(api.leakCheckDns).not.toHaveBeenCalled();
 });
 
 it('安全策略应用失败停止重启，显示未生效并可重试', async () => {
@@ -144,7 +156,8 @@ it('首次使用无订阅可保存 DNS、安全与覆写，不误报配置失败
 });
 
 it('安全检测中的连接变化使旧结果失效，不能回填通过', async () => {
-  useApp.setState({ kernelPhase: 'running', tunEnabled: true });
+  useApp.setState({ kernelPhase: 'running', tunEnabled: true,
+    settings: { ...initial.settings, networkDiagnostics: 'manual', networkDiagnosticsNoticeVersion: 1 } });
   let finish!: (value: any) => void;
   vi.mocked(api.leakCheckIp).mockImplementation(() => new Promise(resolve => { finish = resolve; }));
   vi.mocked(api.leakCheckDns).mockResolvedValue({ kernel_alive: true, system_fake_ip: true } as any);

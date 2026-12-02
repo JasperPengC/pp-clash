@@ -4,7 +4,11 @@ import { displayPath, gitFiles, inspectCandidate, repositoryRoot, sourceCandidat
 const root = repositoryRoot();
 // A forced add must not bypass the repository's private-file exclusions.
 const excluded = new Set(gitFiles(root, ['--cached', '--ignored', '--exclude-standard']));
-const productDocuments = new Set(['README.md', 'README.zh-CN.md', 'THIRD_PARTY_NOTICES.md', 'scripts/release-notes.md']);
+const productDocuments = new Set([
+  'README.md', 'README.zh-CN.md', 'THIRD_PARTY_NOTICES.md', 'scripts/release-notes.md',
+  'PROJECT_POLICY.md', 'PRIVACY.md', 'CONTRIBUTING.md', 'SECURITY.md', 'SOURCE_CODE.md',
+  '.github/PULL_REQUEST_TEMPLATE.md',
+]);
 const rejected = [];
 
 for (const file of sourceCandidates(root)) {

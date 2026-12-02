@@ -66,6 +66,8 @@ mkdir -p "$APP/Contents/Resources/resources"
 cp "$RESOURCE_ZIP" "$APP/Contents/Resources/resources/kernel.zip"
 validate_macos_bundle_resources "$APP/Contents/Resources/resources/kernel.zip"
 cp -R src-tauri/resources/sub-store "$APP/Contents/Resources/sub-store"
+node scripts/prepare-legal.mjs --check
+cp -R src-tauri/resources/legal "$APP/Contents/Resources/legal"
 "$SERVICE_PY" scripts/validate-sub-store-resources.py "$APP/Contents/Resources/sub-store" "$SERVICE_ARCH"
 
 echo "▸ 写 Info.plist"

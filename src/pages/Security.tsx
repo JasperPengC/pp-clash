@@ -6,13 +6,15 @@ import { api } from '../core/api';
 import { checkWebRtc, describeWebRtc } from '../core/selfcheck';
 import { checkWebRtcProtection } from '../core/webrtc-protection';
 import { POLICY_META, type SecurityPolicy } from '../core/security';
+import { useNetworkDiagnosticsConsent } from '../components/NetworkDiagnosticsConsent';
+import { normalizeNetworkDiagnostics } from '../domain/network-diagnostics';
 
 /** UI 上的开关语义与策略字段不一定同向，这里集中做映射。 */
 const AUDIT_LABELS: Record<string, string> = {
   PLAINTEXT_DNS: 'DNS 明文地址',
   FALLBACK_SET: 'fallback 解析器',
   NO_RESPECT_RULES: 'DNS 未跟随代理规则',
-  IPV6_ENABLED: 'IPv6 未隔离',
+  IPV6_ENABLED: '内核 IPv6 已启用',
   NO_STRICT_ROUTE: 'TUN 未开启严格路由',
 };
 
@@ -28,7 +30,7 @@ const SWITCHES: Array<{
   },
   { key: 'fakeIp', on: (p) => p.fakeIp, apply: (v) => ({ fakeIp: v }) },
   { key: 'blockWebRtc', on: (p) => p.blockWebRtc, apply: (v) => ({ blockWebRtc: v }) },
-  // 「IPv6 隔离」开 = policy.ipv6 关
+  // 「禁用内核 IPv6」开 = policy.ipv6 关
   { key: 'ipv6', on: (p) => !p.ipv6, apply: (v) => ({ ipv6: !v }) },
   {
     key: 'tunStrictRoute',
@@ -51,8 +53,9 @@ const ROW_META = {
   info: { mark: <IconInfo size={12} /> },
 };
 
-/** 泄漏自检（M3-3）：出口 IP / DNS 接管 / WebRTC，一键实测。 */
+/** 本次网络检测：出口 IP / DNS 接管 / 应用内 WebRTC 候选。 */
 function LeakCheckCard() {
+  const diagnosticsConsent = useNetworkDiagnosticsConsent();
   const connected = useApp(s => s.kernelPhase === 'running');
   const revision = useApp(s => s.routeRevision);
   const policy = useApp(s => s.policy);
@@ -70,7 +73,8 @@ function LeakCheckCard() {
   }, [revision, policy, mixedPort, dnsPort, tunEnabled, connected]);
 
   const run = async () => {
-    if (running.current || !connected) return;
+    if (running.current || useApp.getState().kernelPhase !== 'running'
+      || normalizeNetworkDiagnostics(useApp.getState().settings) === 'ask') return;
     const epoch = ++checkEpoch.current;
     running.current = true;
     setPhase('running');
@@ -117,18 +121,18 @@ function LeakCheckCard() {
   const hasWarn = rows?.some((r) => r.status === 'warn' || r.status === 'info') ?? false;
 
   return (
-    <section className="configuration-check" aria-label="泄漏检查">
+    <section className="configuration-check" aria-label="网络检测">
       <div className="configuration-check-head">
         <div className="configuration-check-title">
-          <h2 className="section-title">泄漏检查</h2>
+          <h2 className="section-title">网络检测</h2>
           <p className="configuration-description">{connected ? '出口 IP、DNS、WebRTC' : '连接后可检测出口 IP、DNS、WebRTC'}</p>
         </div>
         {phase === 'done' && rows && (
           <span className={`configuration-state ${hasBad ? 'bad' : hasWarn ? 'warn' : 'ok'}`} role="status">
-            {hasBad ? '有泄漏风险' : hasWarn ? '部分未验证' : '通过'}
+            {hasBad ? '需检查路径' : hasWarn ? '部分未验证' : '本次未见异常'}
           </span>
         )}
-        <button type="button" className="btn" onClick={() => void run()} disabled={!connected || phase === 'running'}>
+        <button type="button" className="btn" onClick={() => diagnosticsConsent.request(() => void run())} disabled={!connected || phase === 'running'}>
           {phase === 'running' ? (
             <>
               <Spinner small />
@@ -144,7 +148,7 @@ function LeakCheckCard() {
 
       {rows && (
         <div className="report">
-          <p className="card-hint">WebRTC 检测仅限本应用。STUN 防护按内核运行规则检查。</p>
+          <p className="card-hint">结果仅覆盖本次检测；WebRTC 仅限本应用，STUN 按运行规则检查，不能证明全部路径无泄漏。</p>
           {rows.map((r) => (
             <div key={r.text} className="report-row">
               <span className={`report-mark ${r.status}`} aria-hidden="true">{ROW_META[r.status].mark}</span>
@@ -153,6 +157,7 @@ function LeakCheckCard() {
           ))}
         </div>
       )}
+      {diagnosticsConsent.dialog}
     </section>
   );
 }
@@ -177,7 +182,7 @@ export function SecurityPage() {
       <header className="page-head">
         <div className="page-heading">
           <h1 className="page-title">安全</h1>
-          <div className="page-sub">网络防护与泄漏检测</div>
+          <div className="page-sub">网络策略与本次接管检测</div>
         </div>
         <div className="page-actions">
           <span className="configuration-page-count">

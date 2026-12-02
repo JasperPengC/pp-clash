@@ -1,0 +1,41 @@
+name: 技术故障 / Bug report
+description: 提交可复现的客户端故障；安全漏洞请先阅读 SECURITY.md。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这里仅接收技术反馈，不接收节点/订阅销售、推荐、推广、邀请码、返利或导流内容。
+        请勿上传真实订阅、密码、UUID、令牌、访问记录或未经检查的诊断包。疑似漏洞请先阅读 [安全报告](https://github.com/JasperPengC/pp-clash/blob/main/SECURITY.md)。
+  - type: input
+    id: version
+    attributes:
+      label: 应用版本 / Version
+      placeholder: 如 0.2.5，注明正式版或自行构建
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: 系统与架构 / Platform and architecture
+      placeholder: 如 Windows 11 x64 / Android 15 x86_64
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      description: 使用虚构数据说明操作步骤、预期行为和实际行为。
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 最小技术材料 / Minimal evidence
+      description: 可附经人工检查的最小日志片段或截图；隐藏账号、地址和其他不必要信息。
+  - type: checkboxes
+    id: review
+    attributes:
+      label: 提交前检查 / Before submitting
+      options:
+        - label: 我已移除敏感信息；本报告不包含安全利用细节或推广内容。
+          required: true

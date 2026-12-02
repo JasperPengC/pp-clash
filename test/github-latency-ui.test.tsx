@@ -171,7 +171,7 @@ it('testDelay 显式传目标，旧调用维持通用目标，失败不返回历
 it('服务连通显示当前选中节点，不使用过期的手动节点设置', async () => {
   vi.useFakeTimers();
   try {
-    useApp.setState({ refreshGroups: vi.fn().mockResolvedValue(true), settings: { ...initial.settings, mode: 'rule', egressGuard: true, egressGuardNode: 'Old' },
+    useApp.setState({ refreshGroups: vi.fn().mockResolvedValue(true), settings: { ...initial.settings, mode: 'rule', egressGuard: true, egressGuardNode: 'Old', networkDiagnostics: 'automatic', networkDiagnosticsNoticeVersion: 1 },
       groups: [{ name: 'GitHub 固定出口', type: 'Selector', now: 'Actual', nodes: [{ name: 'Actual', type: 'Vless', delay: null }] }] });
     vi.mocked(api.probeService).mockImplementation(async id => ({ id, ok: true, latency_ms: 12 }));
     vi.mocked(api.mihomo).mockResolvedValue({ connections: [] });

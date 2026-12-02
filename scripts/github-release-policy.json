@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "repository": "JasperPengC/pp-clash",
+  "apiVersion": "2026-03-10",
+  "reviewNotes": [
+    "仅为待审阅提案；默认 dry-run，审计仅 GET；本工具不执行远端写入。",
+    "main 禁止强推、删除并要求经 PR 合并；现有 CI 无 push/PR 触发，不配置 required status checks；单维护者当前不强制额外批准人。",
+    "版本标签创建仅允许仓库管理员（当前只读核实仅仓库所有者）；独立不可变规则不为任何角色保留更新或删除旁路。新增管理员后应重新审阅标签创建权限。",
+    "publish job 使用已有的 v* 标签和 --verify-tag，不为 GitHub Actions App 提供版本标签创建旁路；仍需 contents: write 发布附件，运行时 android-node-* 标签不受 v* 规则影响。",
+    "release 环境仅允许 main 分支或 v* 标签；Android 五项签名 secret 必须从仓库级迁移到该环境并移除仓库级副本，android-debug 环境不配置签名 secret。",
+    "release 环境不强制新增人工部署审批，以保留现有标签发布自动化；维护者增加审批前应先安排可用审核人。",
+    "启用 GitHub 私密漏洞报告；在只读审计确认 enabled: true 前，SECURITY 文档仍须如实说明当前尚未启用。",
+    "私密报告、分支/标签保护与发布环境范围可独立设置；Actions 固定 SHA 与白名单须先合入对应受审工作流，避免阻断现有构建。环境 secret 由维护者重新填写并验证后再删除仓库级副本；每一步后执行只读审计。",
+    "审阅 operations 后使用 GitHub 设置界面或经另行明确授权的 API 操作；同名规则/部署策略应按现有 ID 更新，不能重复创建。"
+  ],
+  "rulesets": [
+    {
+      "name": "main",
+      "target": "branch",
+      "enforcement": "active",
+      "bypass_actors": [],
+      "conditions": {
+        "ref_name": {
+          "include": [
+            "refs/heads/main"
+          ],
+          "exclude": []
+        }
+      },
+      "rules": [
+        {
+          "type": "deletion"
+        },
+        {
+          "type": "non_fast_forward"
+        },
+        {
+          "type": "pull_request",
+          "parameters": {
+            "dismiss_stale_reviews_on_push": true,
+            "require_code_owner_review": false,
+            "require_last_push_approval": false,
+            "required_approving_review_count": 0,
+            "required_review_thread_resolution": true,
+            "allowed_merge_methods": [
+              "merge",
+              "squash",
+              "rebase"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "version-tag-creation",
+      "target": "tag",
+      "enforcement": "active",
+      "bypass_actors": [
+        {
+          "actor_id": 5,
+          "actor_type": "RepositoryRole",
+          "bypass_mode": "always"
+        }
+      ],
+      "conditions": {
+        "ref_name": {
+          "include": [
+            "refs/tags/v*"
+          ],
+          "exclude": []
+        }
+      },
+      "rules": [
+        {
+          "type": "creation"
+        }
+      ]
+    },
+    {
+      "name": "version-tag-immutability",
+      "target": "tag",
+      "enforcement": "active",
+      "bypass_actors": [],
+      "conditions": {
+        "ref_name": {
+          "include": [
+            "refs/tags/v*"
+          ],
+          "exclude": []
+        }
+      },
+      "rules": [
+        {
+            "type": "update"
+        },
+        {
+          "type": "deletion"
+        }
+      ]
+    }
+  ],
+  "environment": {
+    "name": "release",
+    "configuration": {
+      "deployment_branch_policy": {
+        "protected_branches": false,
+        "custom_branch_policies": true
+      }
+    },
+    "deploymentPolicies": [
+      {
+        "name": "main",
+        "type": "branch"
+      },
+      {
+        "name": "v*",
+        "type": "tag"
+      }
+    ],
+    "secretNames": [
+      "ANDROID_KEYSTORE_BASE64",
+      "ANDROID_STORE_PASSWORD",
+      "ANDROID_KEY_ALIAS",
+      "ANDROID_KEY_PASSWORD",
+      "ANDROID_CERT_SHA256"
+    ]
+  },
+  "actions": {
+    "enabled": true,
+    "allowed_actions": "selected",
+    "sha_pinning_required": true
+  },
+  "selectedActions": {
+    "github_owned_allowed": false,
+    "verified_allowed": false,
+    "patterns_allowed": [
+      "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+      "actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020",
+      "dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca",
+      "ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756",
+      "actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+      "actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3",
+      "actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff",
+      "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+      "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
+      "actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830",
+      "android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407"
+    ]
+  },
+  "workflowPermissions": {
+    "default_workflow_permissions": "read",
+    "can_approve_pull_request_reviews": false
+  },
+  "privateVulnerabilityReporting": {
+    "enabled": true
+  },
+  "verifiedActors": {
+    "repositoryOwner": {
+      "login": "JasperPengC",
+      "id": 22812729
+    },
+    "githubActions": {
+      "slug": "github-actions",
+      "id": 15368
+    }
+  },
+  "references": [
+    "https://docs.github.com/en/rest/repos/rules#create-a-repository-ruleset",
+    "https://docs.github.com/en/rest/deployments/environments",
+    "https://docs.github.com/en/rest/deployments/branch-policies#create-a-deployment-branch-policy",
+    "https://docs.github.com/en/rest/actions/permissions#set-github-actions-permissions-for-a-repository"
+  ]
+}

@@ -44,4 +44,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
   customRules: [],
   updateFeedUrl: '',
   updateCheckOnLaunch: true,
+  networkDiagnostics: 'ask',
+  networkDiagnosticsNoticeVersion: 0,
 };

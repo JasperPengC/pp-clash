@@ -8,52 +8,71 @@ mode="${1:-debug}"
 case "$mode" in
   debug) build_flags=(--debug) ;;
   release) build_flags=() ;;
-  *) printf 'Usage: bash scripts/build-android.sh [debug|release]\n' >&2; exit 2 ;;
+  *) printf 'Usage: bash scripts/build-android.sh [debug|release] [--prepare|--skip-prepare]\n' >&2; exit 2 ;;
 esac
+phase="${2:-all}"
+case "$phase" in all|--prepare|--skip-prepare) ;; *) printf 'Unknown Android build phase: %s\n' "$phase" >&2; exit 2 ;; esac
+[[ "$#" -le 2 ]] || { printf 'Too many Android build arguments\n' >&2; exit 2; }
 
 : "${ANDROID_HOME:?Set ANDROID_HOME to the Android SDK directory}"
-if [[ "$mode" == release ]]; then
-  node scripts/check-android-signing.mjs
-fi
 export NDK_HOME="${NDK_HOME:-$ANDROID_HOME/ndk/28.2.13676358}"
 export ANDROID_NDK_HOME="$NDK_HOME"
 work="$root/.cache/android-build"
 mkdir -p "$work/bin"
 export PATH="$work/bin:$PATH"
 export GOBIN="$work/bin"
-for pair in "android-arm64 aarch64" "android-x64 x86_64"; do
-  read -r runtime_target runtime_arch <<< "$pair"
-  runtime_root="$root/src-tauri/resources/sub-store"
-  if ! node scripts/sub-store/android-runtime-artifact.cjs verify --target "$runtime_target" --resources "$runtime_root" \
-    || ! python3 scripts/validate-sub-store-resources.py "$runtime_root" "$runtime_arch" --platform android; then
-    node scripts/sub-store/android-runtime-artifact.cjs prepare --target "$runtime_target"
+project="$root/src-tauri/gen/android"
+
+prepare_build() (
+  # Dependency installers and source preparation never inherit signing material.
+  for name in ${!PPCLASH_ANDROID_@} KEYSTORE_BASE64; do unset "$name"; done
+  for pair in "android-arm64 aarch64" "android-x64 x86_64"; do
+    read -r runtime_target runtime_arch <<< "$pair"
+    runtime_root="$root/src-tauri/resources/sub-store"
+    if ! node scripts/sub-store/android-runtime-artifact.cjs verify --target "$runtime_target" --resources "$runtime_root" \
+      || ! python3 scripts/validate-sub-store-resources.py "$runtime_root" "$runtime_arch" --platform android; then
+      node scripts/sub-store/android-runtime-artifact.cjs prepare --target "$runtime_target"
+    fi
+    node scripts/sub-store/android-runtime-artifact.cjs verify --target "$runtime_target" --resources "$runtime_root"
+    python3 scripts/validate-sub-store-resources.py "$runtime_root" "$runtime_arch" --platform android
+  done
+  python3 scripts/prepare-android-geodata.py
+  mobile="v0.0.0-20261117202452-47699113848a"
+  go install "golang.org/x/mobile/cmd/gomobile@$mobile" "golang.org/x/mobile/cmd/gobind@$mobile"
+  # Build artifacts may be offloaded through a symlink; prepared sources must
+  # remain inside the project's cache to satisfy prepare-android-core.py's guard.
+  core_work="$root/.cache/android-core-patched"
+  python3 scripts/prepare-android-core.py --output "$core_work"
+  (
+    # Gomobile generates a module of its own: use the prepared workspace's
+    # normal go.mod instead of a global -modfile that overrides that module.
+    export GOFLAGS='' GOWORK=off
+    cd "$core_work/core"
+    go test -tags with_gvisor,cmfa ./mobile -count=1
+    mihomo_version="$(go list -m -f '{{.Version}}' github.com/metacubex/mihomo)"
+    gomobile bind -target=android/arm64,android/amd64 -androidapi 24 -tags with_gvisor,cmfa \
+      -trimpath -ldflags="-s -w -X github.com/metacubex/mihomo/constant.Version=$mihomo_version" -o "$work/mihomo.aar" ./mobile
+  )
+
+  if [[ ! -f "$project/app/build.gradle.kts" ]]; then
+    npm run tauri -- android init --ci --skip-targets-install
   fi
-  node scripts/sub-store/android-runtime-artifact.cjs verify --target "$runtime_target" --resources "$runtime_root"
-  python3 scripts/validate-sub-store-resources.py "$runtime_root" "$runtime_arch" --platform android
-done
-python3 scripts/prepare-android-geodata.py
-mobile="v0.0.0-20261117202452-47699113848a"
-go install "golang.org/x/mobile/cmd/gomobile@$mobile" "golang.org/x/mobile/cmd/gobind@$mobile"
-# Build artifacts may be offloaded through a symlink; prepared sources must
-# remain inside the project's cache to satisfy prepare-android-core.py's guard.
-core_work="$root/.cache/android-core-patched"
-python3 scripts/prepare-android-core.py --output "$core_work"
-(
-  # Gomobile generates a module of its own: use the prepared workspace's
-  # normal go.mod instead of a global -modfile that overrides that module.
-  export GOFLAGS='' GOWORK=off
-  cd "$core_work/core"
-  go test -tags with_gvisor,cmfa ./mobile -count=1
-  mihomo_version="$(go list -m -f '{{.Version}}' github.com/metacubex/mihomo)"
-  gomobile bind -target=android/arm64,android/amd64 -androidapi 24 -tags with_gvisor,cmfa \
-    -trimpath -ldflags="-s -w -X github.com/metacubex/mihomo/constant.Version=$mihomo_version" -o "$work/mihomo.aar" ./mobile
+  node scripts/configure-android.mjs "$project" "$work/mihomo.aar"
+  node scripts/check-android-build-state.mjs write
 )
 
-project="$root/src-tauri/gen/android"
-if [[ ! -f "$project/app/build.gradle.kts" ]]; then
-  npm run tauri -- android init --ci --skip-targets-install
+if [[ "$phase" != --skip-prepare ]]; then
+  prepare_build
 fi
-node scripts/configure-android.mjs "$project" "$work/mihomo.aar"
+if [[ "$phase" == --prepare ]]; then
+  printf 'Android dependencies and build inputs prepared without signing credentials\n'
+  exit 0
+fi
+# This path contains no preparation fallback: a changed/missing input is fatal.
+node scripts/check-android-build-state.mjs verify
+if [[ "$mode" == release ]]; then
+  node scripts/check-android-signing.mjs
+fi
 # Start APK assembly from clean outputs: incremental ZIP updates can retain large freed entries.
 # Cargo targets and the core AAR remain cached outside the generated app build directory.
 # Do not invoke Gradle yet: Cargo generates tauri.settings.gradle during Tauri's first build.
