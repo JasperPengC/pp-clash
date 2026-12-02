@@ -4,8 +4,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        欢迎说明具体使用场景。本项目不运营、销售或推荐节点/订阅，不接收推广、邀请码、返利或推广条件赞助。
-        请勿附真实订阅、凭据、个人访问记录或未经检查的诊断包。参考 [项目政策](https://github.com/JasperPengC/pp-clash/blob/main/PROJECT_POLICY.md)。
+        请说明要解决的问题和使用场景。社区规则见 [项目政策](https://github.com/JasperPengC/pp-clash/blob/main/PROJECT_POLICY.md)。
+        请勿附真实订阅、凭据、个人访问记录或未经检查的诊断包。
   - type: textarea
     id: need
     attributes:

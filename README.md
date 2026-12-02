@@ -7,20 +7,16 @@
 
 <h1 align="center">PP Clash</h1>
 
-<p align="center"><strong>A mihomo client for desktop and Android. Your connections at a glance.</strong></p>
+<p align="center">A cross-platform mihomo client for macOS, Windows, Linux, and Android.</p>
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a></p>
 
 <p align="center">
   <a href="https://github.com/JasperPengC/pp-clash/releases/latest"><img src="https://img.shields.io/github/v/release/JasperPengC/pp-clash?display_name=tag&style=flat-square&label=latest%20release" alt="Latest release"></a>
   <a href="https://github.com/JasperPengC/pp-clash/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/JasperPengC/pp-clash/release.yml?style=flat-square&label=release%20build" alt="Release build status"></a>
-  <img src="https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-46505f?style=flat-square" alt="macOS, Windows, and Linux">
-  <a href="#android"><img src="https://img.shields.io/badge/Android-7.0%2B-3d806b?style=flat-square" alt="Android 7.0 and later"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/JasperPengC/pp-clash?style=flat-square" alt="AGPL-3.0-only license"></a>
 </p>
 
-> **PP Clash is a client application.** The project does not operate, sell, distribute or recommend proxy nodes or subscriptions. Bring your own configuration. Promotion, referrals and sponsorship conditional on promotion are outside the project's scope. See [Project policy](PROJECT_POLICY.md).
-
-<p align="center"><a href="#features">Features</a> · <a href="#android">Android</a> · <a href="#downloads">Downloads</a> · <a href="#security">Security</a> · <a href="#project-scope-and-feedback">Policy</a> · <a href="#open-source-projects">Open source</a></p>
+<p align="center"><a href="#downloads"><strong>Download</strong></a> · <a href="#features">Features</a> · <a href="#android">Android</a> · <a href="#feedback-and-docs">Feedback &amp; docs</a> · <a href="#build-and-release">Build</a></p>
 
 <p align="center">
   <picture>
@@ -29,95 +25,128 @@
   </picture>
 </p>
 
-<p align="center"><sub>0.2.4 desktop and Android UI · Captured from the app's development preview with demo data; illustrated device frames.</sub></p>
+<p align="center"><sub>Desktop and Android · 0.2.4 development preview with demo data and illustrated device frames.</sub></p>
+
+## Downloads
+
+Get the package for your device from the [latest release](https://github.com/JasperPengC/pp-clash/releases/latest), or browse the [release history](https://github.com/JasperPengC/pp-clash/releases).
+
+| Platform | Package |
+| :--- | :--- |
+| macOS · Intel | `.dmg` · x86_64 |
+| macOS · Apple silicon | `.dmg` · aarch64 |
+| Windows | `.exe` · amd64 / arm64 |
+| Linux | `.deb`, `.rpm`, `.AppImage` |
+| Android | `.apk` · arm64-v8a / x86_64 |
+
+Requires macOS 13.5+ or Android 7.0+ on a 64-bit device. Windows and Linux packages are available for x64 and ARM64.
+
+### Getting started
+
+1. Install the app and import your subscription or local configuration.
+2. Select a node and test its latency if needed.
+3. On desktop, enable System Proxy or TUN. On Android, tap Connect and allow the system VPN request.
+
+<details>
+<summary>Platform installation notes</summary>
+
+- **macOS:** Packages use a local signature and are not notarized by Apple. If macOS blocks the app, go to System Settings → Privacy & Security and choose “Open Anyway” for PP Clash.
+- **Linux:** WebKitGTK 4.1 and Ayatana AppIndicator are required. AppImage packages also use the system's GTK and WebKitGTK libraries.
+- **Android:** Updates must use the same signing certificate. Local test APKs and official releases use different certificates; back up subscriptions and settings before switching.
+
+</details>
+
+<details>
+<summary>Tested environments and compatibility</summary>
+
+These are the available runtime and upgrade checks. A successful build alone does not verify operation on every target device.
+
+| Environment | Verified |
+| :--- | :--- |
+| macOS Intel, Linux x64 | Application launch with 0.2.5 packages |
+| Windows x64, Linux x64 / ARM64 | Bundled Node.js / Sub-Store service in 0.2.5; Linux ARM64 used QEMU |
+| Android ARM64 | Android 13 phone with 4 KiB memory pages |
+| Android x86_64 | Android 15 emulator with 4 KiB pages; official 0.2.4 → 0.2.5 upgrade through the system installer, preserving subscriptions and settings |
+
+Full Windows application UI checks, runtime tests on Apple silicon and Windows ARM64, and physical Linux ARM64 device tests remain pending. Android 7.0 and 16 KiB page devices have build and alignment checks, but no runtime validation yet.
+
+</details>
 
 ## Features
 
-- **Subscriptions and nodes.** Import subscriptions or local configs, compare latency, and view usage and expiry dates. Node selections are remembered between sessions.
-- **Subscription collections.** Use the built-in Sub-Store service to combine sources, filter or rename nodes, run processing scripts, preview results, and export or apply a collection.
-- **Encrypted backups.** Back up subscriptions, node selections, overrides, and Sub-Store data to your own WebDAV server. Preview a backup before restoring it on another device.
-- **Traffic and routing.** View active connections, rules, DNS, and logs. Choose Rule, Global, or Direct mode; use System Proxy or TUN on desktop and the system VPN on Android.
-- **Desktop and mobile controls.** A compact tray panel on desktop and touch controls on Android, with light, dark, and system themes. Manage routing resources on both; manage mihomo versions and YAML or JavaScript overrides on desktop.
-- **App updates.** Read release notes and track download progress, speed, and verification. Downloads continue when the update window is collapsed; desktop packages match your processor architecture.
+| Feature | Details |
+| :--- | :--- |
+| Subscriptions and nodes | Import subscriptions or configs, view usage, expiry dates and latency, and remember the selected node. |
+| Sub-Store | Combine subscriptions, filter and rename nodes, run processing scripts, then preview, export or apply the result. |
+| Connections and routing | View live traffic, connections, rules, DNS and logs. Switch between Rule, Global and Direct modes. |
+| WebDAV backup | Encrypt subscriptions, node selections, overrides and Sub-Store data; preview backups before restoring. |
+| Desktop controls | Tray shortcuts, mihomo version management, and YAML / JavaScript override editing. |
+| App updates | Read release notes and track downloads and verification. Desktop packages match your architecture, and downloads continue with the window collapsed. |
 
-In Sub-Store, select **Batch operations** to show row checkboxes for actions on multiple items. They stay hidden during normal browsing.
+Desktop and Android support light, dark and system themes, plus routing resource management. In Sub-Store, select “Batch operations” to enable multiple selection.
 
-WebDAV server passwords and backup passphrases are separate. Keep your backup passphrase: you need it to restore an encrypted backup.
+WebDAV passwords and backup passphrases are separate. Keep your backup passphrase; it is required to restore an encrypted backup.
 
 ## Android
 
-A layout made for your phone: check your current node, tap the latency ring to test it, and connect with one large control. Live traffic stays in view; subscriptions have quick actions for updating, editing, and switching. Routing databases are bundled, so the first subscription import does not need to download them separately.
-
-Android includes Sub-Store, encrypted WebDAV backup and restore, routing resource updates, and credential storage through Android Keystore.
+The mobile app includes node switching, latency tests, traffic monitoring and subscription management, along with Sub-Store, encrypted WebDAV backups and routing resource updates. Routing databases are bundled, and credentials are stored through Android Keystore.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/readme/android-dark.webp">
-    <img src="assets/readme/android-light.webp" width="620" alt="PP Clash 0.2.4 Android overview and subscriptions, showing connection controls, usage, expiry dates, and subscription actions">
+    <img src="assets/readme/android-light.webp" width="520" alt="PP Clash 0.2.4 Android overview and subscription management">
   </picture>
 </p>
 
-<p align="center"><sub>Android overview and subscriptions · Development preview with demo data.</sub></p>
+<p align="center"><sub>Android overview and subscriptions · 0.2.4 development preview with demo data.</sub></p>
 
-**Available for Android 7.0+ on 64-bit devices.** ARM64 has been tested on an Android 13 phone; x86_64 has been tested in an Android 15 emulator. Both test environments use 4 KiB memory pages. Android 7.0 and devices using 16 KiB pages have build and alignment checks, but no runtime validation yet.
+<a id="security"></a>
 
-## Downloads
+## Network and privacy
 
-Download packages from the [latest release](https://github.com/JasperPengC/pp-clash/releases/latest). Choose the package that matches your operating system and processor:
+- **DNS and STUN:** Defaults include encrypted DNS, rule-aware resolution, Fake-IP and disabled IPv6. Bootstrap DNS may use plaintext. Rule mode blocks selected STUN ports. Overrides can change the final configuration; the desktop Security page shows the active settings.
+- **Traffic capture:** Desktop System Proxy does not capture UDP; use TUN for that traffic. Android uses the system VPN service. STUN port rules do not disable WebRTC in other apps, and in-app diagnostics only cover their own test scope.
+- **Diagnostics:** Since 0.2.6, automatic desktop diagnostics are off by default, with an explanation of third-party requests before the first test. Startup update checks can be turned off in Settings. See the [privacy notice](PRIVACY.md) for recipients and data use.
+- **Processing scripts:** Sub-Store scripts run in a local Node.js service with file and network access. Only run scripts you trust.
 
-| Platform | Package |
-| :--- | :--- |
-| macOS · Intel | DMG · x86_64 |
-| macOS · Apple silicon | DMG · aarch64 (ARM64) |
-| Windows · x64 | Setup · amd64 |
-| Windows · ARM64 | Setup · ARM64 |
-| Linux · x64 / ARM64 | `.deb`, `.rpm`, or `.AppImage` |
-| Android · ARM64 / x86_64 | APK · arm64-v8a / x86_64 |
+<a id="project-scope-and-feedback"></a>
 
-macOS requires version 13.5 or later. For 0.2.5, macOS Intel and Linux x64 packages passed application launch checks. Windows x64 and both Linux architectures passed bundled Node.js/Sub-Store service checks; Linux ARM64 used QEMU. Full Windows application UI validation and runtime testing on Apple silicon and Windows ARM64 remain pending; Linux ARM64 has not been tested on physical hardware.
+## Feedback and docs
 
-On Linux, PP Clash requires WebKitGTK 4.1 and Ayatana AppIndicator. AppImage packages still use the host system's GTK and WebKitGTK libraries.
+For bugs or feature requests, [open an issue](https://github.com/JasperPengC/pp-clash/issues) with your app version, operating system and steps to reproduce. Report vulnerabilities privately using the [security reporting guide](SECURITY.md).
+
+Before sharing logs, screenshots or diagnostic bundles, remove subscription URLs, tokens, account details and browsing records. Diagnostic bundles are exported locally and still need review after automatic redaction.
+
+[Project policy](PROJECT_POLICY.md) · [Privacy](PRIVACY.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Source and rebuilding](SOURCE_CODE.md)
+
+<a id="build-and-release-checks"></a>
+
+## Build and release
+
+Toolchain: Node.js 24.18.0, Go 1.27.4, Rust 1.100.0, and JDK 17.
+
+Run the release checks:
+
+```sh
+bash scripts/ci.sh preflight
+```
+
+Merge changes into `main`, then push a matching `vX.Y.Z` version tag. GitHub Actions builds, verifies and publishes the installers, corresponding source and licenses together. See the [release procedure](CONTRIBUTING.md#release-process).
 
 <details>
-<summary>Opening on macOS for the first time</summary>
+<summary>Build dependencies and validation</summary>
 
-Current macOS packages use a local signature and are not notarized by Apple. If macOS blocks the app, open System Settings → Privacy & Security and choose **Open Anyway** for PP Clash.
+Preflight covers versions, public files, secrets, workflows and offline build tests. CI rebuilds Sub-Store from pinned source and locked dependencies, and prepares Node.js for each desktop test and installer target.
+
+Android builds download verified ARM64 and x86_64 Node.js runtimes from the [artifact lock](scripts/sub-store/android-runtime-artifacts-lock.json). Downloads and restored caches are checked for build inputs, resource hashes, ELF, API level and 16 KiB alignment. Official packages also require signing certificate verification.
+
+Use the separate [Android Node runtime workflow](.github/workflows/android-runtime.yml) to rebuild the runtimes from pinned source when updating this dependency. Runtime artifacts are distributed as prereleases, keeping the latest stable release entry pointed at the app.
 
 </details>
 
-To get started, import your subscription or local config and choose a node. On desktop, enable System Proxy or TUN. On Android, tap the connection button and allow the system VPN request.
-
-For Android updates, use packages signed with the same release certificate. Local test APKs use a different certificate and cannot replace the official release. Save your subscriptions and configuration before switching between those channels.
-
-The official Android 0.2.4 → 0.2.5 upgrade has been verified through the system installer in the x86_64 emulator, preserving subscriptions and settings. See the [0.2.5 release notes](https://github.com/JasperPengC/pp-clash/releases/tag/v0.2.5) for this release's changes.
-
-## Security
-
-The default DNS policy uses encrypted resolvers, rule-aware resolution and Fake-IP, with IPv6 disabled. Bootstrap DNS may use plaintext, and overrides can change the final configuration. In Rule mode, PP Clash also adds rules that block selected STUN ports; these do not disable WebRTC in the operating system or other applications. The desktop Security page checks the running DNS and STUN setup and can inspect WebRTC candidates inside the app.
-
-Desktop System Proxy does not capture UDP traffic; use TUN for UDP traffic used by WebRTC and similar protocols. Android uses the system VPN service. These protections depend on the active configuration and traffic being captured; they do not guarantee that every browser, application, or network path is leak-free.
-
-Sub-Store processing scripts run in a local Node.js service with file and network access. Only run scripts you trust.
-
-## Project scope and feedback
-
-Read the [project policy](PROJECT_POLICY.md), [privacy notice](PRIVACY.md), [contribution guide](CONTRIBUTING.md) and [security reporting policy](SECURITY.md). Starting with 0.2.6, the desktop app explains third-party requests before the first network diagnostic and leaves automatic diagnostics off by default. Startup update checks can be disabled in Settings. Diagnostic bundles are exported locally and require review before sharing. Do not post real subscriptions, credentials, browsing records or unreviewed diagnostics in public issues or pull requests.
-
-These documents describe the application and maintenance policy. They provide no promise of anonymity, complete leak prevention or legal immunity, and add no commercial, geographic or use restrictions to the open-source licenses. Specific legal obligations depend on the applicable law and actual activity.
-
-## Build and release checks
-
-The build toolchain uses Node.js 24.18.0, Go 1.27.4, Rust 1.100.0, and JDK 17. Run `bash scripts/ci.sh preflight` before a release to check versions, public files, secrets, workflows, and offline build tests.
-
-CI rebuilds Sub-Store from pinned source and locked dependencies, then prepares Node.js for each desktop test or installer target. Android application builds download the verified ARM64 and x86_64 Node.js runtimes pinned in the [artifact lock](scripts/sub-store/android-runtime-artifacts-lock.json), instead of recompiling Node.js for every release. Downloaded or cached runtimes still undergo input, resource checksum, ELF, API level, and 16 KiB alignment checks. Official Android packages also require release certificate verification.
-
-The separate [Android Node runtime dependency workflow](.github/workflows/android-runtime.yml) builds both runtimes from pinned source when that dependency needs updating. Its dependency releases do not replace the latest application release.
-
-App releases start when a matching version tag (`vX.Y.Z`) is pushed for a commit on `main`. GitHub Actions builds and verifies the installers, corresponding source, and licenses, then publishes them together. See the [release procedure](CONTRIBUTING.md#release-process).
-
 ## Open-source projects
 
-PP Clash is built with Tauri, Rust, React, and TypeScript, and uses the following open-source projects. Thank you to their authors and contributors for sharing their work.
+PP Clash is built with Tauri, Rust, React and TypeScript. Thanks to the authors and contributors of these projects.
 
 | Project | Used in PP Clash for |
 | :--- | :--- |
@@ -129,8 +158,6 @@ PP Clash is built with Tauri, Rust, React, and TypeScript, and uses the followin
 | [React](https://github.com/react/react) | Application UI |
 | [Phosphor Icons](https://github.com/phosphor-icons/core) | Interface icons |
 
-See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party licenses, source references, and local adaptations.
-
 ## License
 
-Licensed under [AGPL-3.0-only](LICENSE). Third-party notices are available in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). See [SOURCE_CODE.md](SOURCE_CODE.md) for corresponding source, build inputs and release delivery instructions.
+Licensed under [AGPL-3.0-only](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.md) for component licenses and adaptations, and the [source guide](SOURCE_CODE.md) for release sources and rebuilding instructions.

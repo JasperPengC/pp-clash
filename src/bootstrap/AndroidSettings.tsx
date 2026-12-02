@@ -94,7 +94,7 @@ export function AndroidSettings({ tools }: { tools: ReactNode }) {
             <span>{document.label}</span><IconChevronRight size={16} />
           </button>)}
         </div>
-        <p className="android-settings-note">PP Clash 仅提供客户端，不运营、销售或推荐节点与订阅服务。</p>
+        <p className="android-settings-note">导入自己的订阅或配置即可使用。隐私、许可和反馈方式见上方文档。</p>
       </section>
     </div>
   </>;

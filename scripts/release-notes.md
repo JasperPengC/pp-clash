@@ -1,9 +1,3 @@
-> **PP Clash 仅提供客户端，不运营、销售或推荐节点与订阅服务。** 请自行准备配置。项目政策、隐私与安全反馈说明见仓库文档。
-
-## 发布材料说明
-
-项目已补充项目政策、隐私、贡献、安全报告与对应源码说明。源码交付附件是安装包之外的独立材料；对历史版本补充材料不改变原安装包、签名或其摘要。具体以本页实际附件及源码清单记录的版本、提交为准。
-
 ## 0.2.6 更新
 
 - 桌面端首次执行网络诊断前，会说明哪些数据会发给第三方。默认关闭自动诊断，可选择仅手动检测或允许自动检测，之后可随时在设置中关闭。
@@ -46,7 +40,9 @@
 - `PP_Clash-<版本>-source-manifest.json`：版本、源提交、来源和逐文件摘要。
 - `PP_Clash-<版本>-licenses.zip`：各组件许可证、版权与声明文本。
 
-GitHub 自动提供的 `Source code (zip/tar.gz)` 仅为应用仓库快照，不能代替上述对应源码交付。具体内容与外部工具链边界见仓库的 `SOURCE_CODE.md` 和附件中的 `REBUILD.md`。
+GitHub 自动提供的 `Source code (zip/tar.gz)` 仅为应用仓库快照，不能代替上述对应源码交付。具体内容与外部工具链要求见[源码说明](https://github.com/JasperPengC/pp-clash/blob/main/SOURCE_CODE.md)和附件中的 `REBUILD.md`。
+
+历史版本的补充材料放在各自发布页，原安装包、签名和摘要保持原样。
 
 0.2.5 的 13 个候选包均已通过版本、架构、资源与完整清单校验。macOS Intel 和 Linux x64 通过正式包应用启动检查；Windows x64 与 Linux 双架构的包内 Node.js/Sub-Store 业务检查通过，其中 Linux ARM64 使用 QEMU。完整 Windows 应用界面验收尚待完成；Apple 芯片和 Windows ARM64 尚无目标设备运行证据，Linux ARM64 尚无物理设备测试。
 
@@ -125,3 +121,9 @@ Get-FileHash -Algorithm SHA256 -LiteralPath "安装包文件名"
 ```
 
 将示例中的“安装包文件名”替换为实际下载的文件名。校验值不一致时，请勿安装，并重新下载。
+
+## 文档与反馈
+
+[项目政策](https://github.com/JasperPengC/pp-clash/blob/main/PROJECT_POLICY.md) · [隐私说明](https://github.com/JasperPengC/pp-clash/blob/main/PRIVACY.md) · [安全报告](https://github.com/JasperPengC/pp-clash/blob/main/SECURITY.md)
+
+反馈问题时请注明版本、系统和复现步骤，并移除订阅链接、凭据与访问记录。

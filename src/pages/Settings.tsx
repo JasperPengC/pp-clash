@@ -542,7 +542,7 @@ export function SettingsPage() {
                 }
               />
               {[
-                { label: '项目政策', file: 'PROJECT_POLICY.md', hint: '客户端范围、维护政策与责任说明' },
+                { label: '项目政策', file: 'PROJECT_POLICY.md', hint: '维护范围与社区规则' },
                 { label: '隐私说明', file: 'PRIVACY.md', hint: '本机数据、第三方请求与诊断包' },
                 { label: '对应源码', file: 'SOURCE_CODE.md', hint: '版本源码、构建输入与交付方式' },
                 { label: '开源许可', file: 'LICENSE', hint: 'AGPL-3.0-only；第三方许可见源码说明' },

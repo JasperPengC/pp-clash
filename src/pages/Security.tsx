@@ -148,7 +148,7 @@ function LeakCheckCard() {
 
       {rows && (
         <div className="report">
-          <p className="card-hint">结果仅覆盖本次检测；WebRTC 仅限本应用，STUN 按运行规则检查，不能证明全部路径无泄漏。</p>
+          <p className="card-hint">结果反映本次检测：WebRTC 只检查本应用，STUN 按当前运行规则检查。其他应用与网络路径需分别验证。</p>
           {rows.map((r) => (
             <div key={r.text} className="report-row">
               <span className={`report-mark ${r.status}`} aria-hidden="true">{ROW_META[r.status].mark}</span>
