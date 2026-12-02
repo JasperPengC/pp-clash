@@ -58,6 +58,13 @@ prepare_build() (
     npm run tauri -- android init --ci --skip-targets-install
   fi
   node scripts/configure-android.mjs "$project" "$work/mihomo.aar"
+  # Tauri recreates these library links during the build, after we seal the inputs.
+  for abi in arm64-v8a x86_64; do
+    built_link="$project/app/src/main/jniLibs/$abi/libppclash_lib.so"
+    if [[ -L "$built_link" ]]; then
+      unlink "$built_link"
+    fi
+  done
   node scripts/check-android-build-state.mjs write
 )
 

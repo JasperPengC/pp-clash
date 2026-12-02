@@ -47,7 +47,7 @@ with (root / 'commands.jsonl').open('a') as log:
     log.write(json.dumps({'name':name, 'args':args, 'secrets':secrets})+'\\n')
 if name == 'python3' and args[0] == 'scripts/prepare-android-core.py':
     output = pathlib.Path(args[args.index('--output')+1])
-    (output/'core').mkdir(parents=True)
+    (output/'core').mkdir(parents=True, exist_ok=True)
 if name == 'python3' and args[0] == 'scripts/prepare-android-geodata.py':
     (root/'src-tauri/android-core/geodata.zip').write_bytes(b'fixture dataset')
 if name == 'go' and args[0] == 'install':
@@ -108,6 +108,26 @@ if name == 'npm' and 'build' in args:
         self.assertTrue(any(row["name"] == "npm" and "build" in row["args"] for row in rows))
         self.assertFalse(any(row["name"] in ["go", "gomobile", "python3"] for row in rows))
         self.assertFalse(any("prepare" in row["args"] or "init" in row["args"] for row in rows))
+
+    def test_prepare_again_removes_generated_tauri_links_before_sealing(self):
+        prepared = self.run_build("--prepare")
+        self.assertEqual(prepared.returncode, 0, prepared.stderr)
+        built_library = self.root / "src-tauri/target/previous.so"
+        built_library.parent.mkdir(parents=True)
+        built_library.write_bytes(b"previous Tauri build")
+        generated = self.root / "src-tauri/gen/android/app/src/main/jniLibs"
+        for abi, target in [("arm64-v8a", built_library), ("x86_64", built_library.with_name("missing.so"))]:
+            abi_dir = generated / abi
+            abi_dir.mkdir(parents=True)
+            (abi_dir / "libppclash_lib.so").symlink_to(target)
+            (abi_dir / "libppclash_node.so").write_bytes(b"prepared Node runtime")
+
+        repeated = self.run_build("--prepare")
+        self.assertEqual(repeated.returncode, 0, repeated.stdout + repeated.stderr)
+        self.assertEqual(built_library.read_bytes(), b"previous Tauri build")
+        for abi in ["arm64-v8a", "x86_64"]:
+            self.assertFalse((generated / abi / "libppclash_lib.so").is_symlink())
+            self.assertEqual((generated / abi / "libppclash_node.so").read_bytes(), b"prepared Node runtime")
 
     def test_final_build_rejects_changed_inputs_or_prepared_outputs(self):
         prepared = self.run_build("--prepare")
