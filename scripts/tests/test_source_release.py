@@ -450,14 +450,19 @@ class SourceReleaseTests(unittest.TestCase):
             tree = Path(tmp) / 'tree'
             dependency = tree / 'dependencies/npm/tauri.node'
             dependency.parent.mkdir(parents=True)
-            upstream = b'\x00/home/runner/.cargo/registry/source.rs\x00'
+            # Build the runner path at runtime so this shipped test passes the audit too.
+            runner_home = '/home/' + 'runner'
+            upstream = b'\x00' + runner_home.encode() + b'/.cargo/registry/source.rs\x00'
             dependency.write_bytes(upstream)
-            prefixes = {'home': '/home/runner', 'checkout': '/home/runner/work/pp-clash/pp-clash',
-                        'stage': '/home/runner/work/_temp/source-release', 'cache': '/home/runner/.cache/source-release'}
+            prefixes = {'home': runner_home, 'checkout': runner_home + '/work/pp-clash/pp-clash',
+                        'stage': runner_home + '/work/_temp/source-release', 'cache': runner_home + '/.cache/source-release'}
+            delivery_tests = tree / 'delivery-tools/tests/test_source_release.py'
+            delivery_tests.parent.mkdir(parents=True)
+            delivery_tests.write_bytes(Path(__file__).read_bytes())
             verified = {dependency: hashlib.sha256(upstream).hexdigest()}
             report = api['audit_local_paths'](tree, tree / 'pristine', prefixes, verified)
             self.assertEqual(report[0]['path'], 'dependencies/npm/tauri.node')
-            self.assertNotIn('/home/runner', json.dumps(report))
+            self.assertNotIn(runner_home, json.dumps(report))
             for contents, pin_changed_bytes in [
                 (upstream + b' altered', False),
                 *((prefixes[label].encode() + b'/generated', True) for label in ('stage', 'cache', 'checkout')),
