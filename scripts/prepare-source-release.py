@@ -450,6 +450,7 @@ def extract_go_source(path, output, module, version, expected):
     """Recompute Go's h1 zip checksum before expanding, never trust cache Dir."""
     prefix = module + '@' + version + '/'
     checksum, total, names = hashlib.sha256(), 0, set()
+    file_hashes = {}
     with zipfile.ZipFile(path) as archive:
         rows = sorted(archive.infolist(), key=lambda item: item.filename)
         for item in rows:
@@ -468,7 +469,8 @@ def extract_go_source(path, output, module, version, expected):
             with archive.open(item) as handle:
                 for chunk in iter(lambda: handle.read(1024 * 1024), b''):
                     digest.update(chunk)
-            checksum.update((digest.hexdigest() + '  ' + item.filename + '\n').encode())
+            file_hashes[item.filename] = digest.hexdigest()
+            checksum.update((file_hashes[item.filename] + '  ' + item.filename + '\n').encode())
         actual = 'h1:' + base64.b64encode(checksum.digest()).decode()
         if actual != expected:
             raise ValueError('Go source zip checksum / 摘要不匹配: ' + module)
@@ -482,6 +484,7 @@ def extract_go_source(path, output, module, version, expected):
             with archive.open(item) as reader, target.open('xb') as writer:
                 shutil.copyfileobj(reader, writer, 1024 * 1024)
             target.chmod(0o644)
+    return {output / name[len(prefix):]: digest for name, digest in file_hashes.items()}
 
 
 def gomobile_version(script):
@@ -537,6 +540,7 @@ def collect_go(app, tree, cache, stage, components, lock):
     rows += parse_json_stream(run([go, 'mod', 'download', '-json', 'all'], tool, environment))
     proxy = tree / 'dependencies/go/proxy'; proxy.mkdir(parents=True)
     inventory = {}
+    verified_inputs = {}
     for row in rows:
         if row.get('Error') or not row.get('Zip') or not row.get('Sum') or not row.get('GoModSum'):
             raise ValueError('Incomplete Go module source record: ' + row.get('Path', '?'))
@@ -558,7 +562,7 @@ def collect_go(app, tree, cache, stage, components, lock):
             raise ValueError('Go module go.mod checksum / 摘要不匹配: ' + key)
         expanded = tree / 'dependencies/go/modules' / key
         if not expanded.exists():
-            extract_go_source(source, expanded, row['Path'], row['Version'], row['Sum'])
+            verified_inputs.update(extract_go_source(source, expanded, row['Path'], row['Version'], row['Sum']))
         inventory[key] = {'module': row['Path'], 'version': row['Version'], 'sum': row['Sum'], 'goModSum': row['GoModSum'], 'files': files}
     destination = tree / 'dependencies/go/gomobile-tools'; destination.mkdir(parents=True)
     for name in ('go.mod', 'go.sum', 'tools.go'):
@@ -567,6 +571,44 @@ def collect_go(app, tree, cache, stage, components, lock):
     write_json(tree / 'evidence/go-locks.json', lock_evidence)
     components.append({'name': 'Go module dependencies and gomobile', 'version': mobile, 'modules': len(inventory),
                        'source': 'dependencies/go/modules', 'offlineProxy': 'dependencies/go/proxy', 'checksums': 'evidence/go-modules.json'})
+    return verified_inputs
+
+
+def cargo_archive_provenance(vendor, cargo_home, locks):
+    """Look up matched vendor files in registry archives verified against Cargo.lock."""
+    checksums = {}
+    # Cargo generates these quoted fields. Limit provenance to the crates.io registry.
+    for lock in locks:
+        for package in lock.read_text().split('[[package]]\n')[1:]:
+            fields = dict(re.findall(r'^(name|version|source|checksum) = "([^"\n]+)"$', package, re.M))
+            if fields.get('source') != 'registry+https://github.com/rust-lang/crates.io-index':
+                continue
+            crate = fields['name'] + '-' + fields['version']
+            checksums.setdefault(crate, set()).add(fields['checksum'])
+
+    def member_digest(path):
+        if vendor not in path.parents:
+            return None
+        relative = path.relative_to(vendor)
+        crate = relative.parts[0]
+        expected = checksums.get(crate, set())
+        if len(expected) != 1:
+            return None
+        for archive in sorted((cargo_home / 'registry/cache').glob('*/' + crate + '.crate')):
+            if not archive.is_file() or archive.is_symlink() or sha256(archive) not in expected:
+                continue
+            with tarfile.open(archive, 'r:gz') as packed:
+                entries = [entry for entry in packed if entry.name == relative.as_posix()]
+                if len(entries) != 1 or not entries[0].isfile() or entries[0].issparse():
+                    return None
+                digest = hashlib.sha256()
+                with packed.extractfile(entries[0]) as reader:
+                    for chunk in iter(lambda: reader.read(1024 * 1024), b''):
+                        digest.update(chunk)
+                return digest.hexdigest()
+        return None
+
+    return member_digest
 
 
 def collect_cargo(app, tree, cache, stage, components):
@@ -599,6 +641,8 @@ def collect_cargo(app, tree, cache, stage, components):
     write_json(tree / 'evidence/cargo-crates.json', crates)
     components.append({'name': 'Cargo dependencies (all platforms)', 'version': 'Cargo.lock', 'crates': len(crates),
                        'source': 'dependencies/cargo/vendor', 'checksums': 'evidence/cargo-crates.json'})
+    return cargo_archive_provenance(vendor, Path(environment['CARGO_HOME']),
+                                    [path.with_name('Cargo.lock') for path in manifests])
 
 
 def validate_npm_integrity(path, integrity):
@@ -632,7 +676,7 @@ def clean_dependency_metadata(root):
 
 
 def source_file_hashes(root):
-    """Record regular files from an integrity-checked npm archive."""
+    """Record regular files immediately after extracting a verified archive."""
     hashes = {}
     for directory, _, names in os.walk(root):
         for name in names:
@@ -642,9 +686,9 @@ def source_file_hashes(root):
     return hashes
 
 
-def audit_local_paths(tree, pristine, prefixes, verified_npm_inputs=None):
+def audit_local_paths(tree, pristine, prefixes, verified_inputs=None, cargo_provenance=None):
     """Reject generated host paths and record matches in verified public files."""
-    verified_npm_inputs = verified_npm_inputs or {}
+    verified_inputs = verified_inputs or {}
     patterns = {label: str(path).encode() for label, path in prefixes.items() if str(path) != '/'}
     overlap = max((len(value) for value in patterns.values()), default=1) - 1
     evidence = []
@@ -668,8 +712,12 @@ def audit_local_paths(tree, pristine, prefixes, verified_npm_inputs=None):
                 baseline = Path(pristine).joinpath(*relative.parts[1:])
                 if baseline.is_file() and not baseline.is_symlink() and digest == sha256(baseline):
                     reason = 'unchanged historical application source'
-            if matches == {'home'} and digest == verified_npm_inputs.get(path):
-                reason = 'unchanged checksum-verified upstream input'
+            if matches == {'home'}:
+                original = verified_inputs.get(path)
+                if original is None and cargo_provenance is not None:
+                    original = cargo_provenance(path)
+                if digest == original:
+                    reason = 'unchanged checksum-verified upstream input'
             if reason is None:
                 raise ValueError('Generated local / 本机路径泄露: ' + relative.as_posix())
             evidence.append({'path': relative.as_posix(), 'categories': sorted(matches),
@@ -916,6 +964,7 @@ def collect_upstreams(app, tree, cache, stage, components, lock):
     node = runtime['source']
     archive = download(node['url'], cache / 'downloads' / node['archive'], node['sha256'])
     source = tree / 'upstream/node'; copy_archive_source(archive, source, stage)
+    verified_node_inputs = source_file_hashes(source)
     if not (source / 'LICENSE').is_file():
         raise ValueError('Missing Node license')
     patches = []
@@ -934,6 +983,7 @@ def collect_upstreams(app, tree, cache, stage, components, lock):
         patches.append({'name': label, 'path': 'application/' + value['path'], 'sha256': value['sha256']})
     components.append({'name': 'Node.js', 'version': runtime['version'], 'url': node['url'], 'archiveSha256': node['sha256'],
                        'source': 'upstream/node', 'androidPatches': patches})
+    return verified_node_inputs
 
 
 def build_release(ref, output, cache):
@@ -974,10 +1024,10 @@ def build_release(ref, output, cache):
                                        'lockSha256': sha256(lock_file), 'builderSha256': sha256(Path(__file__))})
         # Source licenses are copied before dependency installs; no generated app
         # files or private working-tree material are copied into this snapshot.
-        collect_upstreams(app, tree, cache, stage, metadata['components'], lock)
-        collect_go(app, tree, cache, stage, metadata['components'], lock)
-        collect_cargo(app, tree, cache, stage, metadata['components'])
-        verified_npm_inputs = collect_npm(app, tree, cache, stage, metadata['components'], lock)
+        verified_inputs = collect_upstreams(app, tree, cache, stage, metadata['components'], lock)
+        verified_inputs.update(collect_go(app, tree, cache, stage, metadata['components'], lock))
+        cargo_provenance = collect_cargo(app, tree, cache, stage, metadata['components'])
+        verified_inputs.update(collect_npm(app, tree, cache, stage, metadata['components'], lock))
         collect_substore(app, tree, cache, stage, metadata['components'])
         # Verify all committed application bytes still match a clean snapshot.
         pristine = stage / 'pristine'; snapshot_git(ROOT, commit, pristine)
@@ -989,7 +1039,8 @@ def build_release(ref, output, cache):
                        {'path': str(path.relative_to(tree)), 'sha256': sha256(path)} for path in sorted(app.glob('scripts/**/*.json'))
                        if path.name.endswith('lock.json') or path.name == 'resources.lock.json']})
         path_evidence = audit_local_paths(
-            tree, pristine, {'stage': stage, 'cache': cache, 'checkout': ROOT, 'home': Path.home()}, verified_npm_inputs,
+            tree, pristine, {'stage': stage, 'cache': cache, 'checkout': ROOT, 'home': Path.home()},
+            verified_inputs, cargo_provenance=cargo_provenance,
         )
         write_json(tree / 'evidence/historical-paths.json', path_evidence)
         shutil.rmtree(pristine)
@@ -1017,8 +1068,8 @@ patches, adapted source, dependency locks, source packages and evidence accompan
 Generated host installation metadata and command shims are omitted and recreated
 by frozen offline installation. Historical public application files containing
 old build path examples are retained only byte-for-byte from the selected commit.
-Npm package files using the same home directory prefix are retained only when their
-bytes match the locked package archive and they contain no current staging, cache,
+Files from locked dependency archives sharing the home directory prefix are retained
+only when they match the verified archive and contain no current staging, cache,
 or checkout path. evidence/historical-paths.json records relative files and
 categories without repeating the actual machine paths. Newly generated local paths
 are rejected.

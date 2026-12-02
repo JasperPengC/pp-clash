@@ -101,7 +101,7 @@ Sub-Store processing scripts run in a local Node.js service with file and networ
 
 ## Project scope and feedback
 
-Read the [project policy](PROJECT_POLICY.md), [privacy notice](PRIVACY.md), [contribution guide](CONTRIBUTING.md) and [security reporting policy](SECURITY.md). Starting with 0.2.7, the desktop app explains third-party requests before the first network diagnostic and leaves automatic diagnostics off by default. Startup update checks can be disabled in Settings. Diagnostic bundles are exported locally and require review before sharing. Do not post real subscriptions, credentials, browsing records or unreviewed diagnostics in public issues or pull requests.
+Read the [project policy](PROJECT_POLICY.md), [privacy notice](PRIVACY.md), [contribution guide](CONTRIBUTING.md) and [security reporting policy](SECURITY.md). Starting with 0.2.6, the desktop app explains third-party requests before the first network diagnostic and leaves automatic diagnostics off by default. Startup update checks can be disabled in Settings. Diagnostic bundles are exported locally and require review before sharing. Do not post real subscriptions, credentials, browsing records or unreviewed diagnostics in public issues or pull requests.
 
 These documents describe the application and maintenance policy. They provide no promise of anonymity, complete leak prevention or legal immunity, and add no commercial, geographic or use restrictions to the open-source licenses. Specific legal obligations depend on the applicable law and actual activity.
 
