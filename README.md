@@ -18,9 +18,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/JasperPengC/pp-clash?style=flat-square" alt="AGPL-3.0-only license"></a>
 </p>
 
-> **Important — PP Clash does not provide proxy servers or subscription services.** Bring your own subscription or configuration file.
+> **PP Clash is a client application.** The project does not operate, sell, distribute or recommend proxy nodes or subscriptions. Bring your own configuration. Promotion, referrals and sponsorship conditional on promotion are outside the project's scope. See [Project policy](PROJECT_POLICY.md).
 
-<p align="center"><a href="#features">Features</a> · <a href="#android">Android</a> · <a href="#downloads">Downloads</a> · <a href="#security">Security</a> · <a href="#open-source-projects">Open source</a> · <a href="#acknowledgments">Acknowledgments</a></p>
+<p align="center"><a href="#features">Features</a> · <a href="#android">Android</a> · <a href="#downloads">Downloads</a> · <a href="#security">Security</a> · <a href="#project-scope-and-feedback">Policy</a> · <a href="#open-source-projects">Open source</a></p>
 
 <p align="center">
   <picture>
@@ -93,11 +93,17 @@ The official Android 0.2.4 → 0.2.5 upgrade has been verified through the syste
 
 ## Security
 
-DNS and WebRTC protection are part of the default configuration: encrypted DNS, rule-aware DNS resolution, and Fake-IP, with IPv6 disabled. In Rule mode, PP Clash also adds STUN blocking rules. The desktop Security page checks the running DNS and STUN setup and can test WebRTC candidates inside the app.
+The default DNS policy uses encrypted resolvers, rule-aware resolution and Fake-IP, with IPv6 disabled. Bootstrap DNS may use plaintext, and overrides can change the final configuration. In Rule mode, PP Clash also adds rules that block selected STUN ports; these do not disable WebRTC in the operating system or other applications. The desktop Security page checks the running DNS and STUN setup and can inspect WebRTC candidates inside the app.
 
 Desktop System Proxy does not capture UDP traffic; use TUN for UDP traffic used by WebRTC and similar protocols. Android uses the system VPN service. These protections depend on the active configuration and traffic being captured; they do not guarantee that every browser, application, or network path is leak-free.
 
 Sub-Store processing scripts run in a local Node.js service with file and network access. Only run scripts you trust.
+
+## Project scope and feedback
+
+Read the [project policy](PROJECT_POLICY.md), [privacy notice](PRIVACY.md), [contribution guide](CONTRIBUTING.md) and [security reporting policy](SECURITY.md). Starting with 0.2.6, the desktop app explains third-party requests before the first network diagnostic and leaves automatic diagnostics off by default. Startup update checks can be disabled in Settings. Diagnostic bundles are exported locally and require review before sharing. Do not post real subscriptions, credentials, browsing records or unreviewed diagnostics in public issues or pull requests.
+
+These documents describe the application and maintenance policy. They provide no promise of anonymity, complete leak prevention or legal immunity, and add no commercial, geographic or use restrictions to the open-source licenses. Specific legal obligations depend on the applicable law and actual activity.
 
 ## Build and release checks
 
@@ -125,19 +131,6 @@ PP Clash is built with Tauri, Rust, React, and TypeScript, and uses the followin
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party licenses, source references, and local adaptations.
 
-## Acknowledgments
-
-Thanks to the following supporters for providing model API access, usage credits, and other resources used to build PP Clash through vibe coding.
-
-### Resource support
-
-- [Xlinks](https://api.xlinks.site/)
-- [Agent Router](https://agentrouter.org/)
-- [Any Router](https://anyrouter.top/)
-- [千刀佬](https://linux.do/u/andrew-hh)
-
-*Listed in no particular order.*
-
 ## License
 
-Licensed under [AGPL-3.0-only](LICENSE). Third-party notices are available in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Licensed under [AGPL-3.0-only](LICENSE). Third-party notices are available in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). See [SOURCE_CODE.md](SOURCE_CODE.md) for corresponding source, build inputs and release delivery instructions.

@@ -1,34 +1,25 @@
 /**
- * 安全策略。
- *
- * 这是 PPClash 的核心取舍：**订阅只负责提供节点，安全配置一律由应用注入。**
- *
- * 为什么不让用户自己写 YAML？因为最常见的泄漏恰恰来自订阅自带的 DNS 段：
- *   · nameserver 里混进 223.5.5.5 这类明文国内 DNS
- *   · fallback 里塞着国内解析器，而 mihomo 的 fallback 与 nameserver 是并发查询的，
- *     于是每个境外域名都会被明文问一遍
- *   · 关掉 respect-rules，DNS 查询不走代理，境外域名在本地明文解析
- *   · IPv6 开着，TUN 只接管了 IPv4，流量从 v6 绕出去
- *
- * 这些都不是用户能靠「看一眼配置」发现的，所以它们不该是配置项，而应该是默认行为。
+ * 应用注入的默认网络策略。最终行为还受覆写、内核运行状态、系统权限与接管范围影响。
+ * 加密 DNS 与规则路由降低部分暴露风险；引导解析可能为明文。
+ * STUN 域名和端口规则只覆盖相应匹配流量，不等于禁用系统 WebRTC 或保证匿名。
  */
 
 export interface SecurityPolicy {
-  /** DNS 防泄漏：域名一律走加密 DNS，且 DNS 查询本身跟随代理规则。 */
+  /** DNS 策略：配置加密解析器与 respect-rules；保留明文引导解析。 */
   dnsLeakProtection: boolean;
-  /** Fake-IP：本地不做真实解析，减少解析时序和缓存带来的泄漏面。 */
+  /** Fake-IP：对适用域名返回映射地址；过滤项仍可能进行真实解析。 */
   fakeIp: boolean;
   /** IPv6：默认关闭。开启后本地 v6 地址可能绕过只接管 v4 的 TUN 直连出去。 */
   ipv6: boolean;
-  /** STUN / WebRTC 阻断：拦掉打洞用的 UDP 端口，防止真实 IP 经 P2P 暴露。 */
+  /** STUN 规则：在规则模式中阻断所列域名与端口，不覆盖所有 WebRTC 路径。 */
   blockWebRtc: boolean;
-  /** TUN 严格路由：把不走系统代理的进程也纳入接管。 */
+  /** TUN 严格路由：加强路由约束；效果依赖系统及实际接管范围。 */
   tunStrictRoute: boolean;
   /** 阻断 QUIC：UDP/443 的 QUIC 会绕开部分 HTTP 代理链路。 */
   blockQuic: boolean;
 }
 
-/** 默认策略：能开的防护全开。唯一保守的是 QUIC 阻断（会影响部分视频站）。 */
+/** 默认启用 DNS、Fake-IP、STUN 与严格路由策略；禁用内核 IPv6，不阻断 QUIC。 */
 export const DEFAULT_POLICY: SecurityPolicy = {
   dnsLeakProtection: true,
   fakeIp: true,
@@ -43,29 +34,29 @@ export const POLICY_META: Record<
   { label: string; desc: string; risk: string }
 > = {
   dnsLeakProtection: {
-    label: 'DNS 防泄漏',
-    desc: '加密解析，解析请求跟随规则',
-    risk: '关闭后 DNS 在本地明文解析',
+    label: 'DNS 解析策略',
+    desc: '配置加密 DNS 与规则路由；引导解析可能为明文',
+    risk: '关闭后不再强制 DNS 规则路由与解析器策略',
   },
   fakeIp: {
     label: 'Fake-IP 模式',
-    desc: '连接时由代理解析域名',
-    risk: '关闭后每次访问都需真实 DNS 查询',
+    desc: '适用域名使用映射地址，减少本机预解析',
+    risk: '关闭后使用真实地址解析，接管效果需另行检查',
   },
   blockWebRtc: {
-    label: 'WebRTC / STUN 阻断',
-    desc: '拦截 STUN 打洞',
-    risk: '关闭后可能暴露真实 IP',
+    label: 'STUN 域名与端口阻断',
+    desc: '规则模式阻断常见 STUN 目标，覆盖范围有限',
+    risk: '关闭后不再注入这些 STUN 阻断规则',
   },
   ipv6: {
-    label: 'IPv6 隔离',
-    desc: '关闭 IPv6',
-    risk: '开启后部分流量可能绕过 TUN',
+    label: '禁用内核 IPv6',
+    desc: '关闭内核 IPv6 解析与连接能力',
+    risk: '内核 IPv6 已启用，需检查实际 IPv6 接管范围',
   },
   tunStrictRoute: {
     label: 'TUN 严格路由',
-    desc: '接管不走代理的进程',
-    risk: '关闭后部分应用会绕过代理',
+    desc: '加强 TUN 路由约束，效果依赖系统与接管范围',
+    risk: '关闭后路由约束减少，需检查实际流量路径',
   },
   blockQuic: {
     label: '阻断 QUIC',
@@ -94,8 +85,7 @@ export function buildTopLevel(policy: SecurityPolicy) {
 
 export function buildDns(policy: SecurityPolicy, dnsPort = 1053) {
   if (!policy.dnsLeakProtection) {
-    // 关掉防泄漏时仍然把 DNS 交给内核处理，只是不做加密和分流约束，
-    // 至少不会出现「DNS 没人管」的更糟状态。
+    // 关闭该策略时仍使用 DoH；此分支不写 respect-rules、Fake-IP 和域名分流策略。
     return {
       enable: true,
       ipv6: policy.ipv6,
@@ -114,11 +104,11 @@ export function buildDns(policy: SecurityPolicy, dnsPort = 1053) {
     listen: `127.0.0.1:${dnsPort}`,
     // DoH 走 QUIC 会经 UDP 通道抖动，且部分网络直接掐 QUIC
     'prefer-h3': false,
-    // 关键：DNS 查询本身跟随规则走，境外解析器才会经代理发出
+    // DNS 查询遵循运行规则；是否经代理取决于实际命中与出口。
     'respect-rules': true,
-    // 仅用于解析下面那两个【国内】引导域名，不构成泄漏
+    // 用于引导解析，查询可能以明文发送；不能承诺所有 DNS 均加密。
     'default-nameserver': ['223.5.5.5'],
-    // 节点域名必须用国内解析，否则解析节点自己会死循环
+    // 节点域名单独解析，避免解析节点时依赖尚未建立的代理。
     'proxy-server-nameserver': ['https://doh.pub/dns-query', 'https://dns.alidns.com/dns-query'],
     // 只放 IP 形式的境外加密解析器。这里绝不能出现明文国内 DNS：
     // mihomo 对 nameserver 是逐项并发查询的，任何明文项都会为每个域名发一次明文查询。
@@ -173,7 +163,7 @@ export function buildSniffer() {
   };
 }
 
-/** 防泄漏规则。会被插到订阅规则的最前面，先于一切业务规则生效。 */
+/** 优先注入的 STUN / QUIC 规则；只影响规则模式中实际匹配的流量。 */
 export function buildGuardRules(policy: SecurityPolicy): string[] {
   const rules: string[] = [];
 

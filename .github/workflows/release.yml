@@ -19,15 +19,20 @@ concurrency:
 
 jobs:
   preflight:
+    if: github.repository == 'JasperPengC/pp-clash'
+    environment: release
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24.18.0'
+      - name: Verify trusted release repository and main history
+        run: node scripts/check-release-origin.mjs
       - name: Validate application version and release reference
         env:
           RELEASE_REF: ${{ github.ref }}
@@ -36,17 +41,19 @@ jobs:
           node scripts/check-version.mjs
           VERSION="$(node -p "require('./package.json').version")"
           python3 scripts/validate-release.py ref --version "$VERSION" --ref "$RELEASE_REF" --publish "$PUBLISH_RELEASE"
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: '1.27.4'
           cache: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
+      - name: Install locked policy-check dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts
       - name: Check source and workflow gates before starting builders
         run: ./scripts/ci.sh preflight
       - name: Verify Android signing before starting builders
@@ -70,6 +77,40 @@ jobs:
   checks:
     needs: preflight
     uses: ./.github/workflows/ci.yml
+
+  source:
+    needs: preflight
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24.18.0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: '1.100.0'
+      - name: Collect corresponding project and locked dependency sources
+        run: python3 scripts/prepare-source-release.py --ref "$GITHUB_SHA" --output artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-source
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            artifacts/PP_Clash-*-corresponding-source.tar.gz
+            artifacts/PP_Clash-*-source-manifest.json
+            artifacts/PP_Clash-*-licenses.zip
 
   desktop:
     needs: checks
@@ -106,18 +147,18 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24.18.0'
           cache: npm
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: '1.100.0'
           targets: ${{ matrix.target }}
-      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
         if: matrix.os == 'windows'
         with:
           arch: ${{ matrix.arch == 'aarch64' && 'amd64_arm64' || 'amd64' }}
@@ -142,12 +183,12 @@ jobs:
             if (-not $clang) { throw 'Windows ARM64 requires Clang to compile ring; install the Visual C++ Clang component.' }
             "CC_aarch64_pc_windows_msvc=$clang" >> $env:GITHUB_ENV
           }
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
       - name: Prepare verified matching kernel
         run: python scripts/prepare-resources.py '${{ matrix.os }}' '${{ matrix.arch }}'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: sub-store-engine
           path: .cache/cloud-tools-20261121/runtime
@@ -162,7 +203,7 @@ jobs:
         run: |
           export KERNEL_ZIP_SHA256="$(cat src-tauri/resources/kernel.zip.sha256)"
           ./scripts/ci.sh build-${{ matrix.os }}-release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: installer-${{ matrix.os }}-${{ matrix.arch }}
           retention-days: 14
@@ -198,20 +239,20 @@ jobs:
         run: |
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates curl git build-essential pkg-config libssl-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf file wget python3 rpm libcap2-bin lsof
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24.18.0'
           cache: npm
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: '1.100.0'
           targets: ${{ matrix.target }}
       - name: Prepare verified matching kernel
         run: python3 scripts/prepare-resources.py linux '${{ matrix.arch }}'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: sub-store-engine
           path: .cache/cloud-tools-20261121/runtime
@@ -225,7 +266,7 @@ jobs:
         run: |
           export KERNEL_ZIP_SHA256="$(cat src-tauri/resources/kernel.zip.sha256)"
           ./scripts/ci.sh build-linux-release
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: installer-linux-${{ matrix.arch }}
           retention-days: 14
@@ -249,26 +290,30 @@ jobs:
       ANDROID_CERT_SHA256: ${{ secrets.ANDROID_CERT_SHA256 }}
 
   verify-artifacts:
-    needs: [desktop, linux, android]
+    needs: [desktop, linux, android, source]
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '24.18.0'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: installer-*
           path: artifacts
           merge-multiple: true
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-source
+          path: artifacts
       - name: Verify complete matching package set
         run: |
           VERSION="$(node -p "require('./package.json').version")"
-          python3 scripts/validate-release.py files --version "$VERSION" --directory artifacts --android
-      - uses: actions/upload-artifact@v4
+          python3 scripts/validate-release.py files --version "$VERSION" --directory artifacts --android --source --source-commit "$GITHUB_SHA"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-checksums
           path: artifacts/SHA256SUMS
@@ -280,20 +325,25 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_release))
     permissions:
       contents: write
+    environment: release
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: installer-*
           path: artifacts
           merge-multiple: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-checksums
+          path: artifacts
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-source
           path: artifacts
       - name: Publish explicitly authorized release
         env:
@@ -301,6 +351,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          python3 scripts/validate-release.py files --version "$VERSION" --directory artifacts --android --verify-checksums
+          python3 scripts/validate-release.py files --version "$VERSION" --directory artifacts --android --source --source-commit "$GITHUB_SHA" --verify-checksums
           (cd artifacts && sha256sum --check SHA256SUMS)
           gh release create "$GITHUB_REF_NAME" artifacts/* --verify-tag --title "PP Clash $GITHUB_REF_NAME" --notes-file scripts/release-notes.md

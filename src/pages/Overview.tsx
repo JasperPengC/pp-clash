@@ -22,6 +22,8 @@ import { api } from '../core/api';
 import { useTakeoverStatus } from '../core/use-takeover-status';
 import { buildProxyDomain, proxyGroupKind, resolveProxyRoute } from '../core/proxy-domain';
 import { useRouteDiagnostics } from '../core/use-diagnostics';
+import { useNetworkDiagnosticsConsent } from '../components/NetworkDiagnosticsConsent';
+import { normalizeNetworkDiagnostics } from '../domain/network-diagnostics';
 import { startPolling } from '../core/polling';
 import { formatBytes, formatDuration, formatExpire, formatSpeed, formatTime } from '../core/format';
 import { GITHUB_LATENCY_URL, groupLatencyTarget, latencyKey, latencyTone, normalizeLatency, readGroupLatency } from '../core/latency';
@@ -326,7 +328,9 @@ export function OverviewPage({ active = true }: { active?: boolean }) {
   const routeKey = JSON.stringify([routeRevision, connected, connectedAt, activeId, nodeName, settings.mode, tunEnabled, sysProxyEnabled, mixedPort, settings.dnsPort, githubProbeNode, blockWebRtc]);
   const diagnostics = useRouteDiagnostics({
     active, connected, routeKey, mixedPort, dnsPort: settings.dnsPort, tun: tunEnabled, githubNode: githubProbeNode, blockWebRtc,
+    mode: normalizeNetworkDiagnostics(settings),
   });
+  const diagnosticsConsent = useNetworkDiagnosticsConsent(active && connected);
   const stateText = connected
     ? '运行中'
     : kernelPhase === 'starting'
@@ -559,9 +563,11 @@ export function OverviewPage({ active = true }: { active?: boolean }) {
           </div>
           <div className="ov-bottom-row">
             <OverviewSubscriptionCard />
-            <OverviewDiagnostics connected={connected} diagnostics={diagnostics} githubNode={githubProbeNode} sysProxy={sysProxyEnabled} tun={tunEnabled} />
+            <OverviewDiagnostics connected={connected} diagnostics={diagnostics} githubNode={githubProbeNode} sysProxy={sysProxyEnabled} tun={tunEnabled}
+              request={diagnosticsConsent.request} automatic={diagnosticsConsent.mode === 'automatic'} />
           </div>
         </div>
+        {diagnosticsConsent.dialog}
       </div>
     </>
   );
@@ -599,8 +605,9 @@ function OverviewSubscriptionCard() {
   </section>;
 }
 
-function OverviewDiagnostics({ connected, diagnostics: d, githubNode, sysProxy, tun }: {
+function OverviewDiagnostics({ connected, diagnostics: d, githubNode, sysProxy, tun, request, automatic }: {
   connected: boolean; diagnostics: ReturnType<typeof useRouteDiagnostics>; githubNode: string; sysProxy: boolean; tun: boolean;
+  request: (run: () => void) => void; automatic: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -618,7 +625,7 @@ function OverviewDiagnostics({ connected, diagnostics: d, githubNode, sysProxy, 
   return <>
     <section className="ov-panel services-card" aria-label="服务连通">
       <div className="ov-panel-head"><h2>服务连通</h2><span className="ov-probe-state">{busy ? '检测中' : !connected ? '连接后检测' : !Object.keys(d.serviceMap).length ? '待检测' : services.filter(([id]) => !d.serviceMap[id]?.ok).length ? '部分待确认' : '连接正常'}</span>
-        <button type="button" className="icon-btn icon-btn-sm" title="刷新出口诊断" aria-label="刷新出口诊断" disabled={!connected || busy} onClick={d.runServiceProbe}>{busy ? <Spinner small /> : <IconRefresh size={13} />}</button>
+        <button type="button" className="icon-btn icon-btn-sm" title="刷新出口诊断" aria-label="刷新出口诊断" disabled={!connected || busy} onClick={() => request(d.runServiceProbe)}>{busy ? <Spinner small /> : <IconRefresh size={13} />}</button>
       </div>
       <div className="service-tiles">{services.filter(([id]) => ['google', 'github', 'openai'].includes(id)).map(([id, name, icon]) => {
         const row = d.serviceMap[id];
@@ -630,7 +637,7 @@ function OverviewDiagnostics({ connected, diagnostics: d, githubNode, sysProxy, 
         </div>;
       })}</div>
     </section>
-    <div className="ov-evidence-note"><IconSecurity size={14} /><span>{connected ? '检测结果以当前路由为准' : '连接后可检查出口与防护'}</span>
+    <div className="ov-evidence-note"><IconSecurity size={14} /><span>{connected ? automatic ? '检测结果以当前路由为准' : '自动诊断已关闭，可手动刷新检测' : '连接后可检查出口与防护'}</span>
       <button ref={toggleRef} type="button" className="icon-btn icon-btn-sm ov-evidence-toggle" aria-label={expanded ? '收起检测证据' : '查看检测证据'} title={expanded ? '收起检测证据' : '查看检测证据'} aria-expanded={expanded} aria-controls="diagnostic-details" onClick={() => setExpanded(value => !value)}><IconChevronRight size={15} /></button>
     </div>
     {expanded && <div id="diagnostic-details" className="ov-diagnostic-popover" role="region" aria-label="出口诊断详情">
@@ -642,7 +649,7 @@ function OverviewDiagnostics({ connected, diagnostics: d, githubNode, sysProxy, 
       <div className="diag-head">
         <div className="diag-heading"><div className="diag-title"><i className={`diag-dot ${qualityTone === 'ok' ? 'is-ok' : qualityTone === 'pending' ? '' : 'is-warn'}`} aria-hidden="true" />IP 质量</div></div>
         <div className="spacer" />
-        <button type="button" className="icon-btn icon-btn-sm" title="重新检测 IP 质量" aria-label="重新检测 IP 质量" disabled={!connected || d.ipQualityLoading} onClick={d.loadIpQuality}>{d.ipQualityLoading ? <Spinner small /> : <IconRefresh size={13} />}</button>
+        <button type="button" className="icon-btn icon-btn-sm" title="重新检测 IP 质量" aria-label="重新检测 IP 质量" disabled={!connected || d.ipQualityLoading} onClick={() => request(d.loadIpQuality)}>{d.ipQualityLoading ? <Spinner small /> : <IconRefresh size={13} />}</button>
       </div>
       <div className="ip-quality-main">
         <div className="ip-quality-value">
@@ -657,6 +664,7 @@ function OverviewDiagnostics({ connected, diagnostics: d, githubNode, sysProxy, 
         <div className="ov-quality-ring" role="img" aria-label={quality && quality.risk !== '未知' ? `参考评分 ${quality.score} 分` : '参考评分待确认'} style={{ '--quality-score': `${quality && quality.risk !== '未知' ? Math.max(0, Math.min(100, quality.score)) : 0}%` } as React.CSSProperties}><b>{quality && quality.risk !== '未知' ? quality.score : '—'}<small>参考评分</small></b></div>
       </div>
       {d.ipQualityError && <span className="ov-quality-error" role="status" title={d.ipQualityError}>{d.ipQualityError}</span>}
+      {quality && quality.risk === '未知' && <p className="ov-diagnostic-note">归属服务未提供代理与机房标记，类型和风险暂不可评估。</p>}
     </section>
     <section className="diag-card protection-card" aria-label="泄漏检查">
       <div className="diag-head">

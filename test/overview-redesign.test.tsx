@@ -37,6 +37,41 @@ afterEach(async () => {
   host.remove();
 });
 
+it('概览首次告知先阻止外部诊断，选择仅手动后点击刷新才检测', async () => {
+  vi.useFakeTimers();
+  try {
+    await act(async () => root.render(createElement(OverviewPage, { active: true })));
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('网络诊断与隐私');
+    await act(async () => vi.advanceTimersByTimeAsync(6000));
+    expect(api.leakCheckIp).not.toHaveBeenCalled();
+    expect(api.probeService).not.toHaveBeenCalled();
+    const manual = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(button => button.textContent === '仅手动检测')!;
+    await act(async () => manual.click());
+    await act(async () => vi.advanceTimersByTimeAsync(6000));
+    expect(api.probeService).not.toHaveBeenCalled();
+    expect(host.textContent).toContain('自动诊断已关闭');
+    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="刷新出口诊断"]')!.click());
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+    expect(api.probeService).toHaveBeenCalledTimes(5);
+  } finally { vi.useRealTimers(); }
+});
+
+it('概览允许自动检测后等出口稳定再开始，关闭选择清除后续检测', async () => {
+  vi.useFakeTimers();
+  try {
+    await act(async () => root.render(createElement(OverviewPage, { active: true })));
+    const automatic = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(button => button.textContent === '允许自动检测')!;
+    await act(async () => automatic.click());
+    await act(async () => vi.advanceTimersByTimeAsync(4999));
+    expect(api.probeService).not.toHaveBeenCalled();
+    await act(async () => vi.advanceTimersByTimeAsync(1));
+    expect(api.probeService).toHaveBeenCalledTimes(5);
+    await act(async () => useApp.getState().updateSettings({ networkDiagnostics: 'manual' }));
+    await act(async () => vi.advanceTimersByTimeAsync(6000));
+    expect(api.probeService).toHaveBeenCalledTimes(5);
+  } finally { vi.useRealTimers(); }
+});
+
 it('首屏常驻当前分组候选，诊断详情仍按需展开', async () => {
   await act(async () => root.render(createElement(OverviewPage, { active: false })));
   expect([...host.querySelectorAll('.ov-top-row > section')].map(node => node.getAttribute('aria-label')))

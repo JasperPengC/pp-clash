@@ -82,8 +82,19 @@ export function AndroidSettings({ tools }: { tools: ReactNode }) {
           {info && <div className="android-setting-row"><span>安装版本</span><span className="android-setting-value">{info.debug ? '测试版' : '正式版'} · {info.build}</span></div>}
           <button type="button" className="android-setting-row android-settings-link" onClick={() => void api.openExternalUrl(`https://github.com/${UPDATE_REPO}/releases`)
             .catch(() => notify('error', '无法打开发布页面'))}><span>发布与更新记录</span><IconChevronRight size={16} /></button>
+          {[
+            { label: '项目政策', file: 'PROJECT_POLICY.md' },
+            { label: '隐私说明', file: 'PRIVACY.md' },
+            { label: '对应源码', file: 'SOURCE_CODE.md' },
+            { label: '开源许可', file: 'LICENSE' },
+            { label: '安全报告', file: 'SECURITY.md' },
+          ].map(document => <button key={document.file} type="button" className="android-setting-row android-settings-link"
+            onClick={() => void api.openExternalUrl(`https://github.com/${UPDATE_REPO}/blob/main/${document.file}`)
+              .catch(() => notify('error', `无法打开${document.label}`))}>
+            <span>{document.label}</span><IconChevronRight size={16} />
+          </button>)}
         </div>
-        <p className="android-settings-note">PP Clash 不提供代理节点或订阅服务。</p>
+        <p className="android-settings-note">PP Clash 仅提供客户端，不运营、销售或推荐节点与订阅服务。</p>
       </section>
     </div>
   </>;

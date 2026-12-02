@@ -1,11 +1,11 @@
 {
   "name": "ppclash",
   "private": true,
-  "version": "0.2.5",
+  "version": "0.2.6",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run check:version && npm run check:architecture && tsc --noEmit && vite build",
+    "build": "node scripts/prepare-legal.mjs && npm run check:version && npm run check:architecture && tsc --noEmit && vite build",
     "check:version": "node scripts/check-version.mjs",
     "icons:platforms": "node scripts/make-platform-icons.mjs",
     "check:icons": "node scripts/make-platform-icons.mjs --check",

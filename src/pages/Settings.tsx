@@ -12,6 +12,7 @@ import { APP_VERSION, UPDATE_REPO } from '../core/update';
 import { updatePercent, updatePhaseLabel } from '../domain/app-update';
 import { TEXT_SIZES } from '../store/text-size';
 import { WebDavBackup } from '../components/WebDavBackup';
+import { useNetworkDiagnosticsConsent } from '../components/NetworkDiagnosticsConsent';
 
 type LocalBackupEntry = { name: string; size: number; mtimeMs?: number; mtime_ms?: number };
 
@@ -141,6 +142,7 @@ export function SettingsPage() {
   const contentRef = useRef<HTMLDivElement>(null);
   const settings = useApp((s) => s.settings);
   const updateSettings = useApp((s) => s.updateSettings);
+  const diagnosticsConsent = useNetworkDiagnosticsConsent();
   const checkingUpdate = useApp((s) => s.checkingUpdate);
   const checkUpdate = useApp((s) => s.checkUpdate);
   const updateInfo = useApp((s) => s.updateInfo);
@@ -454,9 +456,11 @@ export function SettingsPage() {
             <Section
               title="诊断与日志"
             >
+              <Row label="自动网络诊断" hint="连接后在概览中检测出口、IP 归属与服务连通性。关闭后仅手动检测；首次开启前说明第三方请求。"
+                control={<Toggle label="自动网络诊断" on={diagnosticsConsent.mode === 'automatic'} onChange={diagnosticsConsent.setAutomatic} />} />
               <Row
                 label="导出诊断包"
-                hint="含脱敏日志、运行状态和系统信息；不含订阅与覆写正文。分享前请检查内容"
+                hint="本地导出脱敏日志、状态和系统信息；脱敏可能遗漏，分享前请解包检查"
                 control={
                   <div className="row" style={{ gap: 8 }}>
                     <button
@@ -537,6 +541,16 @@ export function SettingsPage() {
                   </button>
                 }
               />
+              {[
+                { label: '项目政策', file: 'PROJECT_POLICY.md', hint: '客户端范围、维护政策与责任说明' },
+                { label: '隐私说明', file: 'PRIVACY.md', hint: '本机数据、第三方请求与诊断包' },
+                { label: '对应源码', file: 'SOURCE_CODE.md', hint: '版本源码、构建输入与交付方式' },
+                { label: '开源许可', file: 'LICENSE', hint: 'AGPL-3.0-only；第三方许可见源码说明' },
+                { label: '安全报告', file: 'SECURITY.md', hint: '漏洞反馈方式与公开信息边界' },
+              ].map(document => <Row key={document.file} label={document.label} hint={document.hint}
+                control={<button type="button" className="btn btn-sm" onClick={() => void api
+                  .openExternalUrl(`https://github.com/${UPDATE_REPO}/blob/main/${document.file}`)
+                  .catch(() => notify('error', `无法打开${document.label}`))}>查看</button>} />)}
             </Section>
 
             <Section title="页面与订阅">
@@ -570,6 +584,7 @@ export function SettingsPage() {
               action={<button type="button" className="btn btn-sm" onClick={() => { setQuery(''); searchRef.current?.focus(); }}>清除搜索</button>} />
           </div>}
           </SettingsFilter.Provider>
+          {diagnosticsConsent.dialog}
 
           {!query && category === '应用更新' && <div className="settings-about">
             <div className="settings-about-line">

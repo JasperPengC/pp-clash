@@ -1,0 +1,29 @@
+name: 功能建议 / Feature request
+description: 提交客户端技术建议与使用场景。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        欢迎说明具体使用场景。本项目不运营、销售或推荐节点/订阅，不接收推广、邀请码、返利或推广条件赞助。
+        请勿附真实订阅、凭据、个人访问记录或未经检查的诊断包。参考 [项目政策](https://github.com/JasperPengC/pp-clash/blob/main/PROJECT_POLICY.md)。
+  - type: textarea
+    id: need
+    attributes:
+      label: 要解决的问题 / Problem
+      description: 说明平台、应用版本、当前操作与实际困难。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议的行为 / Proposed behavior
+      description: 说明希望如何操作，以及可接受的替代方案。
+    validations:
+      required: true
+  - type: checkboxes
+    id: review
+    attributes:
+      label: 提交前检查 / Before submitting
+      options:
+        - label: 我已移除敏感信息；本建议仅涉及技术功能，不包含推广或导流内容。
+          required: true

@@ -403,10 +403,7 @@ pub struct IpQuality {
     pub score: u8,
 }
 
-/// 出口 IP 质量：IP 类型 / 代理标记 / 机房标记 / ASN / 地区。
-///
-/// 只使用公开的 IP 元数据，不做密钥依赖的服务；风险等级是按 hosting/proxy/mobile
-/// 标记派生，不冒充黑名单或欺诈分。
+/// HTTPS 查询出口 IP 的 ASN / 地区；接口未提供的类型和风险保持未知。
 #[tauri::command]
 pub async fn check_ip_quality_auto(
     app: tauri::AppHandle,
@@ -419,14 +416,9 @@ pub async fn check_ip_quality_auto(
 }
 
 pub async fn lookup_ip_quality(ip: String, mixed_port: u16) -> Result<IpQuality, String> {
-    if ip.is_empty()
-        || !ip
-            .chars()
-            .all(|c| c.is_ascii_hexdigit() || c == '.' || c == ':')
-    {
-        return Err("IP 地址格式不正确".to_string());
-    }
+    let address: std::net::IpAddr = ip.parse().map_err(|_| "IP 地址格式不正确".to_string())?;
     let mut builder = reqwest::Client::builder()
+        .https_only(true)
         .timeout(Duration::from_secs(6))
         .user_agent("PPClash/1.0 ip quality");
     builder = if mixed_port > 0 {
@@ -437,108 +429,76 @@ pub async fn lookup_ip_quality(ip: String, mixed_port: u16) -> Result<IpQuality,
     } else {
         builder.no_proxy()
     };
-    let client = builder
-        .build()
-        .map_err(|e| format!("创建 IP 查询客户端失败：{e}"))?;
-    let url = format!(
-        "http://ip-api.com/json/{ip}?fields=status,country,regionName,city,isp,org,as,asname,proxy,hosting,mobile,query"
-    );
-    let mut out = IpQuality {
-        ip: ip.clone(),
-        country: None,
-        region: None,
-        city: None,
-        isp: None,
-        org: None,
-        asn: None,
-        hosting: false,
-        proxy: false,
-        mobile: false,
-        kind: "未知".to_string(),
-        risk: "未知".to_string(),
-        score: 0,
-    };
-    if let Ok(resp) = client.get(&url).send().await {
-        if let Ok(text) = resp.text().await {
-            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
-                if v.get("status").and_then(|x| x.as_str()) == Some("success") {
-                    out.country = v.get("country").and_then(|x| x.as_str()).map(str::to_string);
-                    out.region = v.get("regionName").and_then(|x| x.as_str()).map(str::to_string);
-                    out.city = v.get("city").and_then(|x| x.as_str()).map(str::to_string);
-                    out.isp = v.get("isp").and_then(|x| x.as_str()).map(str::to_string);
-                    out.org = v.get("org").and_then(|x| x.as_str()).map(str::to_string);
-                    out.asn = v
-                        .get("as")
-                        .or_else(|| v.get("asname"))
-                        .and_then(|x| x.as_str())
-                        .map(str::to_string);
-                    out.hosting = v.get("hosting").and_then(|x| x.as_bool()).unwrap_or(false);
-                    out.proxy = v.get("proxy").and_then(|x| x.as_bool()).unwrap_or(false);
-                    out.mobile = v.get("mobile").and_then(|x| x.as_bool()).unwrap_or(false);
-                }
-            }
+    let client = builder.build().map_err(|e| format!("创建 IP 查询客户端失败：{e}"))?;
+    let resp = client.get(format!("https://ipwho.is/{address}"))
+        .send().await.map_err(|_| "IP 归属服务连接失败，请稍后重试".to_string())?;
+    if !resp.status().is_success() {
+        return Err(format!("IP 归属服务返回 HTTP {}，请稍后重试", resp.status().as_u16()));
+    }
+    let text = resp.text().await
+        .map_err(|_| "IP 归属服务返回了无效数据".to_string())?;
+    let value: serde_json::Value = serde_json::from_str(&text)
+        .map_err(|_| "IP 归属服务返回了无效数据".to_string())?;
+    parse_ip_quality(address, &value)
+}
+
+fn parse_ip_quality(ip: std::net::IpAddr, value: &serde_json::Value) -> Result<IpQuality, String> {
+    if value.get("success").and_then(|v| v.as_bool()) != Some(true)
+        || value.get("ip").and_then(|v| v.as_str()).and_then(|v| v.parse::<std::net::IpAddr>().ok()) != Some(ip)
+    {
+        return Err("IP 归属服务未确认本次查询，请稍后重试".to_string());
+    }
+    let text = |v: Option<&serde_json::Value>| v.and_then(|v| v.as_str())
+        .filter(|v| !v.trim().is_empty()).map(str::to_string);
+    let country = text(value.get("country"));
+    if country.is_none() { return Err("IP 归属服务未返回地区信息".to_string()); }
+    let connection = value.get("connection");
+    // 免费 HTTPS 接口只有归属数据；缺少代理、机房、移动网络标记时不推断类型或风险。
+    Ok(IpQuality {
+        ip: ip.to_string(), country,
+        region: text(value.get("region")), city: text(value.get("city")),
+        isp: text(connection.and_then(|v| v.get("isp"))),
+        org: text(connection.and_then(|v| v.get("org"))),
+        asn: connection.and_then(|v| v.get("asn")).and_then(|v| v.as_u64())
+            .filter(|asn| *asn > 0).map(|asn| format!("AS{asn}")),
+        hosting: false, proxy: false, mobile: false,
+        kind: "未知".to_string(), risk: "未知".to_string(), score: 0,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ip_quality_metadata_does_not_imply_known_risk_or_residential_network() {
+        let value = serde_json::json!({ "success": true, "ip": "203.0.113.1", "country": "Example",
+            "connection": { "asn": 64500, "isp": "Example ISP", "org": "Example Org" } });
+        let result = parse_ip_quality("203.0.113.1".parse().unwrap(), &value).unwrap();
+        assert_eq!(result.country.as_deref(), Some("Example"));
+        assert_eq!(result.asn.as_deref(), Some("AS64500"));
+        assert_eq!(result.kind, "未知");
+        assert_eq!(result.risk, "未知");
+        assert_eq!(result.score, 0);
+    }
+
+    #[test]
+    fn failed_or_mismatched_ip_quality_responses_are_rejected() {
+        let ip = "203.0.113.1".parse().unwrap();
+        for value in [serde_json::json!({ "success": false, "ip": "203.0.113.1", "country": "Example" }),
+            serde_json::json!({ "ip": "203.0.113.1", "country": "Example" }),
+            serde_json::json!({ "success": true, "ip": "203.0.113.2", "country": "Example" }),
+            serde_json::json!({ "success": true, "ip": "203.0.113.1", "country": "" })] {
+            assert!(parse_ip_quality(ip, &value).is_err());
         }
     }
-    if out.country.is_none() {
-        // ip-api 失败时用 ipwho.is 补基础归属；没有 proxy/hosting 标记，风险保持未知。
-        if let Ok(resp) = client
-            .get(format!("https://ipwho.is/{ip}"))
-            .send()
-            .await
-        {
-            if let Ok(text) = resp.text().await {
-                if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
-                    out.country = v.get("country").and_then(|x| x.as_str()).map(str::to_string);
-                    out.region = v.get("region").and_then(|x| x.as_str()).map(str::to_string);
-                    out.city = v.get("city").and_then(|x| x.as_str()).map(str::to_string);
-                    out.asn = v
-                        .get("connection")
-                        .and_then(|c| c.get("asn"))
-                        .map(|x| format!("AS{}", x.as_u64().unwrap_or(0)));
-                    out.org = v
-                        .get("connection")
-                        .and_then(|c| c.get("org"))
-                        .and_then(|x| x.as_str())
-                        .map(str::to_string);
-                    out.isp = v
-                        .get("connection")
-                        .and_then(|c| c.get("isp"))
-                        .and_then(|x| x.as_str())
-                        .map(str::to_string);
-                }
-            }
-        }
+
+    #[test]
+    fn ip_quality_accepts_equivalent_ipv6_and_ignores_invalid_asn() {
+        let value = serde_json::json!({ "success": true, "ip": "2001:db8:0:0:0:0:0:1", "country": "Example",
+            "connection": { "asn": "unknown" } });
+        let result = parse_ip_quality("2001:db8::1".parse().unwrap(), &value).unwrap();
+        assert!(result.asn.is_none());
+        assert_eq!(result.ip, "2001:db8::1");
     }
-    out.kind = if out.proxy {
-        "代理出口".to_string()
-    } else if out.hosting {
-        "机房 IP".to_string()
-    } else if out.mobile {
-        "移动网络".to_string()
-    } else if out.country.is_some() {
-        "住宅网络".to_string()
-    } else {
-        "未知".to_string()
-    };
-    out.risk = if out.proxy {
-        "高".to_string()
-    } else if out.hosting {
-        "中".to_string()
-    } else if out.country.is_some() {
-        "低".to_string()
-    } else {
-        "未知".to_string()
-    };
-    let mut score: i32 = 100;
-    if out.hosting {
-        score -= 28;
-    }
-    if out.proxy {
-        score -= 40;
-    }
-    if out.mobile {
-        score -= 5;
-    }
-    out.score = score.clamp(0, 100) as u8;
-    Ok(out)
 }

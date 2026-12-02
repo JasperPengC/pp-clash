@@ -199,6 +199,10 @@ class BundleGateTests(unittest.TestCase):
                     "files": [{"path": name, "bytes": len(content), "sha256": hashlib.sha256(content).hexdigest()}
                               for name, content in self.service_files.items()]}
         (service / "darwin-x64/manifest.json").write_text(json.dumps(manifest))
+        legal = self.root / "src-tauri/resources/legal"
+        legal.mkdir(exist_ok=True)
+        (legal / "LICENSE").write_bytes(b"fixture application license")
+        (legal / "source-location.json").write_text('{"applicationVersion":"1.2.3"}')
         bundle = self.bundle(bad=bad)
         shutil.copy2(bundle, self.root / "src-tauri/resources/kernel.zip")
         mocks = self.root / "mocks.sh"
@@ -268,6 +272,9 @@ uname() { printf 'x86_64\\n'; }
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue((self.root / "signed").exists())
         self.assertTrue((self.root / "src-tauri/target/release/bundle/macos/PP Clash.app/Contents/Resources/resources/kernel.zip").exists())
+        legal = self.root / "src-tauri/target/release/bundle/macos/PP Clash.app/Contents/Resources/legal"
+        self.assertEqual((legal / "LICENSE").read_bytes(), b"fixture application license")
+        self.assertEqual(json.loads((legal / "source-location.json").read_text())["applicationVersion"], "1.2.3")
 
     @unittest.skipIf(sys.platform == "win32", "POSIX Bash fixture")
     def test_local_bundle_keeps_complete_sub_store_resources(self):

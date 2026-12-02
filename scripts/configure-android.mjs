@@ -1,7 +1,9 @@
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { writeAndroidIcons } from './make-android-icons.mjs';
+import { prepareLegal } from './prepare-legal.mjs';
+import { fileURLToPath } from 'node:url';
 
 const [project, aar, runtimeDirectory] = process.argv.slice(2);
 if (!project || !aar) throw new Error('Usage: configure-android.mjs <generated-project> <mihomo.aar>');
@@ -22,6 +24,10 @@ const kotlin = join(app, 'src/main/java/com/ppclash/app');
 writeAndroidIcons(join(app, 'src/main/res'));
 mkdirSync(join(app, 'libs'), { recursive: true });
 copyFileSync(aar, join(app, 'libs/mihomo.aar'));
+const legal = prepareLegal(fileURLToPath(new URL('..', import.meta.url)));
+const legalAssets = join(app, 'src/main/assets/ppclash-legal');
+rmSync(legalAssets, { recursive: true, force: true });
+cpSync(legal, legalAssets, { recursive: true });
 for (const file of ['MainActivity.kt', 'ClashVpnService.kt', 'VpnPlugin.kt', 'CloudTools.kt', 'ResourceTools.kt']) {
   copyFileSync(new URL(`../src-tauri/android/${file}`, import.meta.url), join(kotlin, file));
 }

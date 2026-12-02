@@ -1,0 +1,564 @@
+{
+  "schema": 1,
+  "mihomo": {
+    "repository": "MetaCubeX/mihomo",
+    "version": "v1.19.34",
+    "commit": "0455d0d28c4526937380505153e65a843d8612e8",
+    "url": "https://codeload.github.com/MetaCubeX/mihomo/tar.gz/refs/tags/v1.19.34",
+    "archiveSha256": "e3284a44f1052f1c454c90d418faa244516c2470bf232b455ea18fc4f5fa6028"
+  },
+  "gomobileVersion": "v0.0.0-20261117202452-47699113848a",
+  "subStore": {
+    "version": "2.44.16",
+    "commit": "2a173b88dcbd7d232864f05087998855da59eec1",
+    "archiveSha256": "a407caf6699561c842946d2d3594cbcf43cd8b1e43894308443f33d27bb9888d",
+    "upstreamLockSha256": "2507154f32f62ca72693f2ae704a345b9093bcb9eedd6fefa161ab49c33b52e1",
+    "packageManager": "pnpm@11.0.9",
+    "patchSha256": "ba109aab25163a727d8cff49f1d93600d1624961c9ff7c42bcc8a5a8df7efe6a"
+  },
+  "node": {
+    "version": "24.18.0",
+    "archiveSha256": "e94afde24db08e0c564ee7110a2d5aab51ee0059382c9fd8233c54eec47b28f9"
+  },
+  "npmSupplement": {
+    "frontend": {
+      "packageLockSha256": "d51f3c73717725ced3d0150cd4c39dd8eaf0b2d1e8c86fc1e26bbd734199b103",
+      "retrievedOn": "2026-12-01",
+      "purpose": "Current registry evidence for missing historical lock fields; not proof of historical binary inputs.",
+      "packages": {
+        "node_modules/@babel/code-frame": {
+          "name": "@babel/code-frame",
+          "version": "7.29.7",
+          "resolved": "https://registry.npmjs.org/@babel/code-frame/-/code-frame-7.29.7.tgz",
+          "integrity": "sha512-Aup7aUOfpbAUg2ROOJN6Iw5f9DMBlzu0mIkm/malLQFN/YQgO48wCj0Kxa3sEHJvPVFg7siR+qRInwXd2qhQKw==",
+          "metadataUrl": "https://registry.npmjs.org/@babel%2Fcode-frame/7.29.7"
+        },
+        "node_modules/@babel/compat-data": {
+          "name": "@babel/compat-data",
+          "version": "7.29.7",
+          "resolved": "https://registry.npmjs.org/@babel/compat-data/-/compat-data-7.29.7.tgz",
+          "integrity": "sha512-locTkQyKvwIEgBzVrn8693ebc97F2U8ZHjbXwDXJ5Fn2TCpNwTlKcaKLkdHop5c/icOFE7qt7Q9JC5hnKNa6Gg==",
+          "metadataUrl": "https://registry.npmjs.org/@babel%2Fcompat-data/7.29.7"
+        },
+        "node_modules/@babel/core": {
+          "name": "@babel/core",
+          "version": "7.29.7",
+          "resolved": "https://registry.npmjs.org/@babel/core/-/core-7.29.7.tgz",
+          "integrity": "sha512-RgHBCvtjbOK2gXSNBNIkNoEc9qoVEtau3hj8gEqKQuL3HZAibKarWFEI3Lfm6EYKkLalOh8eSrj9b+ch9H/VBA==",
+          "metadataUrl": "https://registry.npmjs.org/@babel%2Fcore/7.29.7"
+        },
+        "node_modules/@babel/generator": {
+          "name": "@babel/generator",
+          "version": "7.29.12",
+          "resolved": "https://registry.npmjs.org/@babel/generator/-/generator-7.29.12.tgz",
+          "integrity": "sha512-2W76mhjrpQFO1lK5e8IvGYB2D0YZ7S2R1Z2BjO2ZUYuW+amcpK/z60U6ZZmzskwoa7sJ6XohP/Wg8H5KxXI/IA==",
+          "metadataUrl": "https://registry.npmjs.org/@babel%2Fgenerator/7.29.12"
+        },
+        "node_modules/@babel/helper-compilation-targets": {
+          "name": "@babel/helper-compilation-targets",
+          "version": "7.29.7",
+          "resolved": "https://registry.npmjs.org/@babel/helper-compilation-targets/-/helper-compilation-targets-7.29.7.tgz",
+          "integrity": "sha512-wem6WaBj4NaVYVdNhLPPVacES6ZJ+KBBfSkTMD3YZxbP3rm3Di85tJU5ljaUNhaOynt+Aj0xruhYuzQBt8n71g==",
+          "metadataUrl": "https://registry.npmjs.org/@babel%2Fhelper-compilation-targets/7.29.7"
+        },
+        "node_modules/@babel/helper-globals": {
+          "name": "@babel/helper-globals",
+          "version": "7.29.7",
+          "resolved": "https://registry.npmjs.org/@babel/helper-globals/-/helper-globals-7.29.7.tgz",
+          "integrity": "sha512-3nQVUAtvkKH9zahfWgw96Jc/uFOmjACE1kQz82E2lqWmHBgjzbNlsC22nuQTfahmWeQtTq5nQ/4Nnd2A1wj4zA==",
+          "metadataUrl": "https://registry.npmjs.org/@babel%2Fhelper-globals/7.29.7"
+        },
+        "node_modules/@babel/helper-module-imports": {
+          "name": "@babel/helper-module-imports",
+          "version": "7.29.7",
+          "resolved": "https://registry.npmjs.org/@babel/helper-module-imports/-/helper-module-imports-7.29.7.tgz",
+          "integrity": "sha512-ejHwrQQYcm9xnTivShn2IDOlIzInN34AXskvq9QicvCtEzq1Vzclu/tKF8Jq1Cg8JG2GL6/EmjgsCT7lXepE3g==",
+          "metadataUrl": "https://registry.npmjs.org/@babel%2Fhelper-module-imports/7.29.7"
+        },
+        "node_modules/@babel/helper-module-transforms": {
+          "name": "@babel/helper-module-transforms",
+          "version": "7.29.7",
+          "resolved": "https://registry.npmjs.org/@babel/helper-module-transforms/-/helper-module-transforms-7.29.7.tgz",
+          "integrity": "sha512-UPUVSyXbOh627KiCIGQSgwWzGeBKLkaJ9PJEdrngIwMSzxLR4jS4+f1f1jb7VzBbg8nFLaYotvVPFCTqdrmTAg==",
+          "metadataUrl": "https://registry.npmjs.org/@babel%2Fhelper-module-transforms/7.29.7"
+        },
+        "node_modules/@babel/helper-plugin-utils": {
+          "name": "@babel/helper-plugin-utils",
+          "version": "7.29.7",
+          "resolved": "https://registry.npmjs.org/@babel/helper-plugin-utils/-/helper-plugin-utils-7.29.7.tgz",
+          "integrity": "sha512-G7sHYigPY17oO5SYWnfD/0MTBwVR781S/JI643e/JhUYgVgWE/61SoW3NH9KWUKyKq5LVh3npif99Wkt6j86Jw==",
+          "metadataUrl": "https://registry.npmjs.org/@babel%2Fhelper-plugin-utils/7.29.7"
+        },
+        "node_modules/@babel/helper-string-parser": {
+          "name": "@babel/helper-string-parser",
+          "version": "7.29.11",
+          "resolved": "https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-7.29.11.tgz",
+          "integrity": "sha512-snZbO7MEDOof+hvNa97EjEY7qD7h2kwvQr5AJC3ZhQudKW5dnej6k3kP9NQV88hJwaS8vDqRLFo9rivLEhle2g==",
+          "metadataUrl": "https://registry.npmjs.org/@babel%2Fhelper-string-parser/7.29.11"
+        },
+        "node_modules/@babel/helper-validator-identifier": {
+          "name": "@babel/helper-validator-identifier",
+          "version": "7.29.7",
+          "resolved": "https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-7.29.7.tgz",
+          "integrity": "sha512-qehxGkRj55h/ff8EMaJ+cYhyaKlHIxqYDn682wQD7RNp9UujOQsHog2uS0r2vzr4pW+sXf90NeeayjcNaX3fFg==",
+          "metadataUrl": "https://registry.npmjs.org/@babel%2Fhelper-validator-identifier/7.29.7"
+        },
+        "node_modules/@babel/helper-validator-option": {
+          "name": "@babel/helper-validator-option",
+          "version": "7.29.7",
+          "resolved": "https://registry.npmjs.org/@babel/helper-validator-option/-/helper-validator-option-7.29.7.tgz",
+          "integrity": "sha512-N9ZErrD+yW5geCDtBqnOoxmR8+tNKiGuxKlDpuJxfsqpa2dFcexaziGAE/qoHLiDDreVNMupxGmSoNlyvsA3gw==",
+          "metadataUrl": "https://registry.npmjs.org/@babel%2Fhelper-validator-option/7.29.7"
+        },
+        "node_modules/@babel/helpers": {
+          "name": "@babel/helpers",
+          "version": "7.29.10",
+          "resolved": "https://registry.npmjs.org/@babel/helpers/-/helpers-7.29.10.tgz",
+          "integrity": "sha512-EMCx3AGZ3WfAl6ht7AyQoPm2Lh+BGYEMdc4Q6Hf7uSCDOZFuLq44qNwL+iaim8VlyYhRAo4X43+weadK8ZB4Yg==",
+          "metadataUrl": "https://registry.npmjs.org/@babel%2Fhelpers/7.29.10"
+        },
+        "node_modules/@babel/parser": {
+          "name": "@babel/parser",
+          "version": "7.29.12",
+          "resolved": "https://registry.npmjs.org/@babel/parser/-/parser-7.29.12.tgz",
+          "integrity": "sha512-WJ7JBp/Q4+z/ImydtI7jS6NVco5++632ExBemSX+Ysb+G1lCwQ5BVo3SY+jGGOcZXI4ZccbZSUSJLNBW6eEpJg==",
+          "metadataUrl": "https://registry.npmjs.org/@babel%2Fparser/7.29.12"
+        },
+        "node_modules/@babel/plugin-transform-react-jsx-self": {
+          "name": "@babel/plugin-transform-react-jsx-self",
+          "version": "7.29.7",
+          "resolved": "https://registry.npmjs.org/@babel/plugin-transform-react-jsx-self/-/plugin-transform-react-jsx-self-7.29.7.tgz",
+          "integrity": "sha512-TL0hMc9xzy86VD31nUiwzd5otRAcyEPcsegCxolO0PvcXuH1v0kECe/UIznYFihpkvU5wg/jk4v0TTEFfm53fw==",
+          "metadataUrl": "https://registry.npmjs.org/@babel%2Fplugin-transform-react-jsx-self/7.29.7"
+        },
+        "node_modules/@babel/plugin-transform-react-jsx-source": {
+          "name": "@babel/plugin-transform-react-jsx-source",
+          "version": "7.29.7",
+          "resolved": "https://registry.npmjs.org/@babel/plugin-transform-react-jsx-source/-/plugin-transform-react-jsx-source-7.29.7.tgz",
+          "integrity": "sha512-06IyK09H3wi4cGbhDBwp5gUGo0IKtnYa8tyTiephirPCK6fbobVGiXMMI5zLQ4aKEYP3wZ3ArU44o+8KMrSG/Q==",
+          "metadataUrl": "https://registry.npmjs.org/@babel%2Fplugin-transform-react-jsx-source/7.29.7"
+        },
+        "node_modules/@babel/template": {
+          "name": "@babel/template",
+          "version": "7.29.7",
+          "resolved": "https://registry.npmjs.org/@babel/template/-/template-7.29.7.tgz",
+          "integrity": "sha512-puq+Gf35oI24FeN11LkoUQFqv9uwNeWpxXZi/Ji3rRIoKAzKnxRaZ+Gkj0vKS9ZCiTESfng1N9LyOyXvo+m+Gg==",
+          "metadataUrl": "https://registry.npmjs.org/@babel%2Ftemplate/7.29.7"
+        },
+        "node_modules/@babel/traverse": {
+          "name": "@babel/traverse",
+          "version": "7.29.12",
+          "resolved": "https://registry.npmjs.org/@babel/traverse/-/traverse-7.29.12.tgz",
+          "integrity": "sha512-MscXe/NAZcOkYEsRajHZFt3ynsb22PUi6CTrp5U7+RYycR9By84mn9mFN54YgfITiqK4hFx3Ju3tZSyzfpS5ew==",
+          "metadataUrl": "https://registry.npmjs.org/@babel%2Ftraverse/7.29.12"
+        },
+        "node_modules/@babel/types": {
+          "name": "@babel/types",
+          "version": "7.29.11",
+          "resolved": "https://registry.npmjs.org/@babel/types/-/types-7.29.11.tgz",
+          "integrity": "sha512-WCsemW40Cpc6gouC1SrY6PBaZ+oLRlEVY9XBvZBI7il/HyUrb2nJ505wE1MHEFyDZNnrWDEuy4jL50WVHfTTSQ==",
+          "metadataUrl": "https://registry.npmjs.org/@babel%2Ftypes/7.29.11"
+        },
+        "node_modules/@esbuild/darwin-x64": {
+          "name": "@esbuild/darwin-x64",
+          "version": "0.28.2",
+          "resolved": "https://registry.npmjs.org/@esbuild/darwin-x64/-/darwin-x64-0.28.2.tgz",
+          "integrity": "sha512-uq6suIWYP37qzGddBKPw5QEQPi6HiLGsO7UmkpfyaYNQ3D+rN6w6WfwH+nuqcGXWvawGwxOEroO4YGnFh95azw==",
+          "metadataUrl": "https://registry.npmjs.org/@esbuild%2Fdarwin-x64/0.28.2"
+        },
+        "node_modules/@jridgewell/gen-mapping": {
+          "name": "@jridgewell/gen-mapping",
+          "version": "0.3.13",
+          "resolved": "https://registry.npmjs.org/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz",
+          "integrity": "sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==",
+          "metadataUrl": "https://registry.npmjs.org/@jridgewell%2Fgen-mapping/0.3.13"
+        },
+        "node_modules/@jridgewell/remapping": {
+          "name": "@jridgewell/remapping",
+          "version": "2.3.5",
+          "resolved": "https://registry.npmjs.org/@jridgewell/remapping/-/remapping-2.3.5.tgz",
+          "integrity": "sha512-LI9u/+laYG4Ds1TDKSJW2YPrIlcVYOwi2fUC6xB43lueCjgxV4lffOCZCtYFiH6TNOX+tQKXx97T4IKHbhyHEQ==",
+          "metadataUrl": "https://registry.npmjs.org/@jridgewell%2Fremapping/2.3.5"
+        },
+        "node_modules/@jridgewell/resolve-uri": {
+          "name": "@jridgewell/resolve-uri",
+          "version": "3.1.2",
+          "resolved": "https://registry.npmjs.org/@jridgewell/resolve-uri/-/resolve-uri-3.1.2.tgz",
+          "integrity": "sha512-bRISgCIjP20/tbWSPWMEi54QVPRZExkuD9lJL+UIxUKtwVJA8wW1Trb1jMs1RFXo1CBTNZ/5hpC9QvmKWdopKw==",
+          "metadataUrl": "https://registry.npmjs.org/@jridgewell%2Fresolve-uri/3.1.2"
+        },
+        "node_modules/@jridgewell/sourcemap-codec": {
+          "name": "@jridgewell/sourcemap-codec",
+          "version": "1.6.0",
+          "resolved": "https://registry.npmjs.org/@jridgewell/sourcemap-codec/-/sourcemap-codec-1.6.0.tgz",
+          "integrity": "sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==",
+          "metadataUrl": "https://registry.npmjs.org/@jridgewell%2Fsourcemap-codec/1.6.0"
+        },
+        "node_modules/@jridgewell/trace-mapping": {
+          "name": "@jridgewell/trace-mapping",
+          "version": "0.3.31",
+          "resolved": "https://registry.npmjs.org/@jridgewell/trace-mapping/-/trace-mapping-0.3.31.tgz",
+          "integrity": "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==",
+          "metadataUrl": "https://registry.npmjs.org/@jridgewell%2Ftrace-mapping/0.3.31"
+        },
+        "node_modules/@rolldown/pluginutils": {
+          "name": "@rolldown/pluginutils",
+          "version": "1.0.0-rc.3",
+          "resolved": "https://registry.npmjs.org/@rolldown/pluginutils/-/pluginutils-1.0.0-rc.3.tgz",
+          "integrity": "sha512-eybk3TjzzzV97Dlj5c+XrBFW57eTNhzod66y9HrBlzJ6NsCrWCp/2kaPS3K9wJmurBC0Tdw4yPjXKZqlznim3Q==",
+          "metadataUrl": "https://registry.npmjs.org/@rolldown%2Fpluginutils/1.0.0-rc.3"
+        },
+        "node_modules/@rollup/rollup-darwin-x64": {
+          "name": "@rollup/rollup-darwin-x64",
+          "version": "4.67.3",
+          "resolved": "https://registry.npmjs.org/@rollup/rollup-darwin-x64/-/rollup-darwin-x64-4.67.3.tgz",
+          "integrity": "sha512-3CNtrc+6X9HL+fzSkKF0o3WkBdO6YBm5PhbLnR9PeQNKLLL7ir4MDtlx6gvP9ZM3Uxjue3xVysAX7+VjWX66Ng==",
+          "metadataUrl": "https://registry.npmjs.org/@rollup%2Frollup-darwin-x64/4.67.3"
+        },
+        "node_modules/@tauri-apps/api": {
+          "name": "@tauri-apps/api",
+          "version": "2.12.4",
+          "resolved": "https://registry.npmjs.org/@tauri-apps/api/-/api-2.12.4.tgz",
+          "integrity": "sha512-pVmfis+4zT8H0Qhp3xPZx9Ju7kpzvA6rr/PSJPyuwfvucTQ8sVt61NYU9KMkK703UFlYadFmjKA4HhybOtN0gg==",
+          "metadataUrl": "https://registry.npmjs.org/@tauri-apps%2Fapi/2.12.4"
+        },
+        "node_modules/@tauri-apps/cli": {
+          "name": "@tauri-apps/cli",
+          "version": "2.12.4",
+          "resolved": "https://registry.npmjs.org/@tauri-apps/cli/-/cli-2.12.4.tgz",
+          "integrity": "sha512-JI9bHfudSRJikGOrjbXEm6RjzzvmKuLc+JixB1NE8hNzQkNlCCIC3pTES3uypkR9lxHrsbxzcnSwhI2IxBQphw==",
+          "metadataUrl": "https://registry.npmjs.org/@tauri-apps%2Fcli/2.12.4"
+        },
+        "node_modules/@tauri-apps/cli-darwin-x64": {
+          "name": "@tauri-apps/cli-darwin-x64",
+          "version": "2.12.4",
+          "resolved": "https://registry.npmjs.org/@tauri-apps/cli-darwin-x64/-/cli-darwin-x64-2.12.4.tgz",
+          "integrity": "sha512-fz76/77wMMJOaaUN6n3CybRG0P/MTEjjqYk81mGPyhi9m6Ue5T+LWBnJP/AkPooNatBPI2vtulGqomyMJ44lCQ==",
+          "metadataUrl": "https://registry.npmjs.org/@tauri-apps%2Fcli-darwin-x64/2.12.4"
+        },
+        "node_modules/@types/babel__core": {
+          "name": "@types/babel__core",
+          "version": "7.20.5",
+          "resolved": "https://registry.npmjs.org/@types/babel__core/-/babel__core-7.20.5.tgz",
+          "integrity": "sha512-qoQprZvz5wQFJwMDqeseRXWv3rqMvhgpbXFfVyWhbx9X47POIA6i/+dXefEmZKoAgOaTdaIgNSMqMIU61yRyzA==",
+          "metadataUrl": "https://registry.npmjs.org/@types%2Fbabel__core/7.20.5"
+        },
+        "node_modules/@types/babel__generator": {
+          "name": "@types/babel__generator",
+          "version": "7.27.0",
+          "resolved": "https://registry.npmjs.org/@types/babel__generator/-/babel__generator-7.27.0.tgz",
+          "integrity": "sha512-ufFd2Xi92OAVPYsy+P4n7/U7e68fex0+Ee8gSG9KX7eo084CWiQ4sdxktvdl0bOPupXtVJPY19zk6EwWqUQ8lg==",
+          "metadataUrl": "https://registry.npmjs.org/@types%2Fbabel__generator/7.27.0"
+        },
+        "node_modules/@types/babel__template": {
+          "name": "@types/babel__template",
+          "version": "7.4.4",
+          "resolved": "https://registry.npmjs.org/@types/babel__template/-/babel__template-7.4.4.tgz",
+          "integrity": "sha512-h/NUaSyG5EyxBIp8YRxo4RMe2/qQgvyowRwVMzhYhBCONbW8PUsg4lkFMrhgZhUe5z3L3MiLDuvyJ/CaPa2A8A==",
+          "metadataUrl": "https://registry.npmjs.org/@types%2Fbabel__template/7.4.4"
+        },
+        "node_modules/@types/babel__traverse": {
+          "name": "@types/babel__traverse",
+          "version": "7.28.0",
+          "resolved": "https://registry.npmjs.org/@types/babel__traverse/-/babel__traverse-7.28.0.tgz",
+          "integrity": "sha512-8PvcXf70gTDZBgt9ptxJ8elBeBjcLOAcOtoO/mPJjtji1+CdGbHgm77om1GrsPxsiE+uXIpNSK64UYaIwQXd4Q==",
+          "metadataUrl": "https://registry.npmjs.org/@types%2Fbabel__traverse/7.28.0"
+        },
+        "node_modules/@types/estree": {
+          "name": "@types/estree",
+          "version": "1.0.10",
+          "resolved": "https://registry.npmjs.org/@types/estree/-/estree-1.0.10.tgz",
+          "integrity": "sha512-lTyOMnOcmRBzdCv6/4zUZCrEhV0xrqQiUZBZtVcbmLHBXKLnN8q89v/wKRF/Q0HbwVsqbIG3o5HDoFl9sduM+g==",
+          "metadataUrl": "https://registry.npmjs.org/@types%2Festree/1.0.10"
+        },
+        "node_modules/@types/js-yaml": {
+          "name": "@types/js-yaml",
+          "version": "4.0.9",
+          "resolved": "https://registry.npmjs.org/@types/js-yaml/-/js-yaml-4.0.9.tgz",
+          "integrity": "sha512-k4MGaQl5TGo/iipqb2UDG2UwjXziSWkh0uysQelTlJpX1qGlpUZYm8PnO4DxG1qBomtJUdYJ6qR6xdIah10JLg==",
+          "metadataUrl": "https://registry.npmjs.org/@types%2Fjs-yaml/4.0.9"
+        },
+        "node_modules/@types/react": {
+          "name": "@types/react",
+          "version": "19.3.0",
+          "resolved": "https://registry.npmjs.org/@types/react/-/react-19.3.0.tgz",
+          "integrity": "sha512-N0rFCuH9YoxG9/m61l9MfpJKfmLOVU0em7ipIz6TRgSSkvReLB9vL85GB+yr8Bs5leqpvg96JSwF4ZS1s4viQg==",
+          "metadataUrl": "https://registry.npmjs.org/@types%2Freact/19.3.0"
+        },
+        "node_modules/@types/react-dom": {
+          "name": "@types/react-dom",
+          "version": "19.3.0",
+          "resolved": "https://registry.npmjs.org/@types/react-dom/-/react-dom-19.3.0.tgz",
+          "integrity": "sha512-ZI7bU42mZXXKHn/qNLEw2IrbiINU7X5+vfgdixBHkCNpYWXjKgfQ/P+uyGb5CjOLB9UcnTeg3rylQtV2hym44Q==",
+          "metadataUrl": "https://registry.npmjs.org/@types%2Freact-dom/19.3.0"
+        },
+        "node_modules/@vitejs/plugin-react": {
+          "name": "@vitejs/plugin-react",
+          "version": "5.2.0",
+          "resolved": "https://registry.npmjs.org/@vitejs/plugin-react/-/plugin-react-5.2.0.tgz",
+          "integrity": "sha512-YmKkfhOAi3wsB1PhJq5Scj3GXMn3WvtQ/JC0xoopuHoXSdmtdStOpFrYaT1kie2YgFBcIe64ROzMYRjCrYOdYw==",
+          "metadataUrl": "https://registry.npmjs.org/@vitejs%2Fplugin-react/5.2.0"
+        },
+        "node_modules/argparse": {
+          "name": "argparse",
+          "version": "2.0.1",
+          "resolved": "https://registry.npmjs.org/argparse/-/argparse-2.0.1.tgz",
+          "integrity": "sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q==",
+          "metadataUrl": "https://registry.npmjs.org/argparse/2.0.1"
+        },
+        "node_modules/baseline-browser-mapping": {
+          "name": "baseline-browser-mapping",
+          "version": "2.11.34",
+          "resolved": "https://registry.npmjs.org/baseline-browser-mapping/-/baseline-browser-mapping-2.11.34.tgz",
+          "integrity": "sha512-Aqr8mA1kIvyJ3UY5YAY7ib8LSo1DmDMbMnVqGPtsKW1LxaFQFwn9Eb3yvq2fUKJsRvaXjnAV7R5osqETapzNiA==",
+          "metadataUrl": "https://registry.npmjs.org/baseline-browser-mapping/2.11.34"
+        },
+        "node_modules/browserslist": {
+          "name": "browserslist",
+          "version": "4.29.5",
+          "resolved": "https://registry.npmjs.org/browserslist/-/browserslist-4.29.5.tgz",
+          "integrity": "sha512-khTmKu5NGYTotqcYo8Bew2k4RAE9PuXRSFRXG2lQBrCEQHyeQ/vX6gKMxfokwywBsLiXZMnHsmWMG1pnO8J7uQ==",
+          "metadataUrl": "https://registry.npmjs.org/browserslist/4.29.5"
+        },
+        "node_modules/caniuse-lite": {
+          "name": "caniuse-lite",
+          "version": "1.0.30001820",
+          "resolved": "https://registry.npmjs.org/caniuse-lite/-/caniuse-lite-1.0.30001820.tgz",
+          "integrity": "sha512-gfWD6MxqVCqAOwmODfZf7DchWvlrA+SRdNX7ceLfg3xRqe5ssjjpF7EgslC/0tiLiNTajdaNN/q8c/5u/7Gz8w==",
+          "metadataUrl": "https://registry.npmjs.org/caniuse-lite/1.0.30001820"
+        },
+        "node_modules/convert-source-map": {
+          "name": "convert-source-map",
+          "version": "2.0.0",
+          "resolved": "https://registry.npmjs.org/convert-source-map/-/convert-source-map-2.0.0.tgz",
+          "integrity": "sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==",
+          "metadataUrl": "https://registry.npmjs.org/convert-source-map/2.0.0"
+        },
+        "node_modules/csstype": {
+          "name": "csstype",
+          "version": "3.2.3",
+          "resolved": "https://registry.npmjs.org/csstype/-/csstype-3.2.3.tgz",
+          "integrity": "sha512-z1HGKcYy2xA8AGQfwrn0PAy+PB7X/GSj3UVJW9qKyn43xWa+gl5nXmU4qqLMRzWVLFC8KusUX8T/0kCiOYpAIQ==",
+          "metadataUrl": "https://registry.npmjs.org/csstype/3.2.3"
+        },
+        "node_modules/debug": {
+          "name": "debug",
+          "version": "4.4.3",
+          "resolved": "https://registry.npmjs.org/debug/-/debug-4.4.3.tgz",
+          "integrity": "sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==",
+          "metadataUrl": "https://registry.npmjs.org/debug/4.4.3"
+        },
+        "node_modules/electron-to-chromium": {
+          "name": "electron-to-chromium",
+          "version": "1.5.472",
+          "resolved": "https://registry.npmjs.org/electron-to-chromium/-/electron-to-chromium-1.5.472.tgz",
+          "integrity": "sha512-s4+nfT29b0FKpVKoaIxl2pWsoNcn7A/nMPSrxayw4T3BsmPeV2lF9Y06BsAQeMGhCTQ4nYJ5XST7jkqe4ZEqFw==",
+          "metadataUrl": "https://registry.npmjs.org/electron-to-chromium/1.5.472"
+        },
+        "node_modules/esbuild": {
+          "name": "esbuild",
+          "version": "0.28.2",
+          "resolved": "https://registry.npmjs.org/esbuild/-/esbuild-0.28.2.tgz",
+          "integrity": "sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA==",
+          "metadataUrl": "https://registry.npmjs.org/esbuild/0.28.2"
+        },
+        "node_modules/escalade": {
+          "name": "escalade",
+          "version": "3.2.0",
+          "resolved": "https://registry.npmjs.org/escalade/-/escalade-3.2.0.tgz",
+          "integrity": "sha512-WUj2qlxaQtO4g6Pq5c29GTcWGDyd8itL8zTlipgECz3JesAiiOKotd8JU6otB3PACgG6xkJUyVhboMS+bje/jA==",
+          "metadataUrl": "https://registry.npmjs.org/escalade/3.2.0"
+        },
+        "node_modules/fdir": {
+          "name": "fdir",
+          "version": "6.5.0",
+          "resolved": "https://registry.npmjs.org/fdir/-/fdir-6.5.0.tgz",
+          "integrity": "sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==",
+          "metadataUrl": "https://registry.npmjs.org/fdir/6.5.0"
+        },
+        "node_modules/fsevents": {
+          "name": "fsevents",
+          "version": "2.3.3",
+          "resolved": "https://registry.npmjs.org/fsevents/-/fsevents-2.3.3.tgz",
+          "integrity": "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==",
+          "metadataUrl": "https://registry.npmjs.org/fsevents/2.3.3"
+        },
+        "node_modules/gensync": {
+          "name": "gensync",
+          "version": "1.0.0-beta.2",
+          "resolved": "https://registry.npmjs.org/gensync/-/gensync-1.0.0-beta.2.tgz",
+          "integrity": "sha512-3hN7NaskYvMDLQY55gnW3NQ+mesEAepTqlg+VEbj7zzqEMBVNhzcGYYeqFo/TlYz6eQiFcp1HcsCZO+nGgS8zg==",
+          "metadataUrl": "https://registry.npmjs.org/gensync/1.0.0-beta.2"
+        },
+        "node_modules/js-tokens": {
+          "name": "js-tokens",
+          "version": "4.0.0",
+          "resolved": "https://registry.npmjs.org/js-tokens/-/js-tokens-4.0.0.tgz",
+          "integrity": "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==",
+          "metadataUrl": "https://registry.npmjs.org/js-tokens/4.0.0"
+        },
+        "node_modules/js-yaml": {
+          "name": "js-yaml",
+          "version": "4.3.2",
+          "resolved": "https://registry.npmjs.org/js-yaml/-/js-yaml-4.3.2.tgz",
+          "integrity": "sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==",
+          "metadataUrl": "https://registry.npmjs.org/js-yaml/4.3.2"
+        },
+        "node_modules/jsesc": {
+          "name": "jsesc",
+          "version": "3.1.0",
+          "resolved": "https://registry.npmjs.org/jsesc/-/jsesc-3.1.0.tgz",
+          "integrity": "sha512-/sM3dO2FOzXjKQhJuo0Q173wf2KOo8t4I8vHy6lF9poUp7bKT0/NHE8fPX23PwfhnykfqnC2xRxOnVw5XuGIaA==",
+          "metadataUrl": "https://registry.npmjs.org/jsesc/3.1.0"
+        },
+        "node_modules/json5": {
+          "name": "json5",
+          "version": "2.2.3",
+          "resolved": "https://registry.npmjs.org/json5/-/json5-2.2.3.tgz",
+          "integrity": "sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg==",
+          "metadataUrl": "https://registry.npmjs.org/json5/2.2.3"
+        },
+        "node_modules/lru-cache": {
+          "name": "lru-cache",
+          "version": "5.1.1",
+          "resolved": "https://registry.npmjs.org/lru-cache/-/lru-cache-5.1.1.tgz",
+          "integrity": "sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==",
+          "metadataUrl": "https://registry.npmjs.org/lru-cache/5.1.1"
+        },
+        "node_modules/ms": {
+          "name": "ms",
+          "version": "2.1.3",
+          "resolved": "https://registry.npmjs.org/ms/-/ms-2.1.3.tgz",
+          "integrity": "sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==",
+          "metadataUrl": "https://registry.npmjs.org/ms/2.1.3"
+        },
+        "node_modules/nanoid": {
+          "name": "nanoid",
+          "version": "3.3.20",
+          "resolved": "https://registry.npmjs.org/nanoid/-/nanoid-3.3.20.tgz",
+          "integrity": "sha512-uKdg2G3GNCKQn9byYOpxbGqrT2fGO5KRt5J/8b3pok8rT6qxGWF6hxMyJiEYtAf+FVyYuD9hRaDqX5uPFYJ4ZQ==",
+          "metadataUrl": "https://registry.npmjs.org/nanoid/3.3.20"
+        },
+        "node_modules/node-releases": {
+          "name": "node-releases",
+          "version": "2.0.63",
+          "resolved": "https://registry.npmjs.org/node-releases/-/node-releases-2.0.63.tgz",
+          "integrity": "sha512-6li2QanLsAXpIH2R6j77MzRyvOyrvdTqlKtO4CgBdHGNvN99ZZfyxszHc5o5+IZBWD5u6Hzwg83JoGXmqZNG9Q==",
+          "metadataUrl": "https://registry.npmjs.org/node-releases/2.0.63"
+        },
+        "node_modules/picocolors": {
+          "name": "picocolors",
+          "version": "1.1.1",
+          "resolved": "https://registry.npmjs.org/picocolors/-/picocolors-1.1.1.tgz",
+          "integrity": "sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==",
+          "metadataUrl": "https://registry.npmjs.org/picocolors/1.1.1"
+        },
+        "node_modules/picomatch": {
+          "name": "picomatch",
+          "version": "4.0.7",
+          "resolved": "https://registry.npmjs.org/picomatch/-/picomatch-4.0.7.tgz",
+          "integrity": "sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==",
+          "metadataUrl": "https://registry.npmjs.org/picomatch/4.0.7"
+        },
+        "node_modules/postcss": {
+          "name": "postcss",
+          "version": "8.5.32",
+          "resolved": "https://registry.npmjs.org/postcss/-/postcss-8.5.32.tgz",
+          "integrity": "sha512-LJlKCCAUFKOuZxipUdYw1NzIITEsPcgyOG9LkvRJvuKj/bRzbuRY0ARXvL0pWGpsZvn8jku+LMep2eU0seHp8g==",
+          "metadataUrl": "https://registry.npmjs.org/postcss/8.5.32"
+        },
+        "node_modules/react": {
+          "name": "react",
+          "version": "19.3.1",
+          "resolved": "https://registry.npmjs.org/react/-/react-19.3.1.tgz",
+          "integrity": "sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==",
+          "metadataUrl": "https://registry.npmjs.org/react/19.3.1"
+        },
+        "node_modules/react-dom": {
+          "name": "react-dom",
+          "version": "19.3.1",
+          "resolved": "https://registry.npmjs.org/react-dom/-/react-dom-19.3.1.tgz",
+          "integrity": "sha512-Y0bARz53lhEC1NMCASs0/j+faB/zqt3R8hpvg1e8+61ZVJ4UL0UdC4cBbXfZMcIuhrfgeILTLe+ZeBCavQPtKQ==",
+          "metadataUrl": "https://registry.npmjs.org/react-dom/19.3.1"
+        },
+        "node_modules/react-refresh": {
+          "name": "react-refresh",
+          "version": "0.18.0",
+          "resolved": "https://registry.npmjs.org/react-refresh/-/react-refresh-0.18.0.tgz",
+          "integrity": "sha512-QgT5//D3jfjJb6Gsjxv0Slpj23ip+HtOpnNgnb2S5zU3CB26G/IDPGoy4RJB42wzFE46DRsstbW6tKHoKbhAxw==",
+          "metadataUrl": "https://registry.npmjs.org/react-refresh/0.18.0"
+        },
+        "node_modules/rollup": {
+          "name": "rollup",
+          "version": "4.67.3",
+          "resolved": "https://registry.npmjs.org/rollup/-/rollup-4.67.3.tgz",
+          "integrity": "sha512-HJXOntSbeXzBfjUQ+YfgcOR+NV+8queObyCqWWOy2YL6bXDFE7vNRgVXlOUyrQqfJnxdXcL27PXlkC0O3ze6jQ==",
+          "metadataUrl": "https://registry.npmjs.org/rollup/4.67.3"
+        },
+        "node_modules/scheduler": {
+          "name": "scheduler",
+          "version": "0.28.0",
+          "resolved": "https://registry.npmjs.org/scheduler/-/scheduler-0.28.0.tgz",
+          "integrity": "sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==",
+          "metadataUrl": "https://registry.npmjs.org/scheduler/0.28.0"
+        },
+        "node_modules/semver": {
+          "name": "semver",
+          "version": "6.3.1",
+          "resolved": "https://registry.npmjs.org/semver/-/semver-6.3.1.tgz",
+          "integrity": "sha512-BR7VvDCVHO+q2xBEWskxS6DJE1qRnb7DxzUrogb71CWoSficBxYsiAGd+Kl0mmq/MprG9yArRkyrQxTO6XjMzA==",
+          "metadataUrl": "https://registry.npmjs.org/semver/6.3.1"
+        },
+        "node_modules/source-map-js": {
+          "name": "source-map-js",
+          "version": "1.2.2",
+          "resolved": "https://registry.npmjs.org/source-map-js/-/source-map-js-1.2.2.tgz",
+          "integrity": "sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw==",
+          "metadataUrl": "https://registry.npmjs.org/source-map-js/1.2.2"
+        },
+        "node_modules/tinyglobby": {
+          "name": "tinyglobby",
+          "version": "0.2.17",
+          "resolved": "https://registry.npmjs.org/tinyglobby/-/tinyglobby-0.2.17.tgz",
+          "integrity": "sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==",
+          "metadataUrl": "https://registry.npmjs.org/tinyglobby/0.2.17"
+        },
+        "node_modules/typescript": {
+          "name": "typescript",
+          "version": "5.9.3",
+          "resolved": "https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz",
+          "integrity": "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw==",
+          "metadataUrl": "https://registry.npmjs.org/typescript/5.9.3"
+        },
+        "node_modules/update-browserslist-db": {
+          "name": "update-browserslist-db",
+          "version": "1.3.4",
+          "resolved": "https://registry.npmjs.org/update-browserslist-db/-/update-browserslist-db-1.3.4.tgz",
+          "integrity": "sha512-t8wonIOdQyOjtPd2VktlBu6QjTVTks6v8bSi7kd0r2Vll8TK1JYDZtRRdbmCHOAMphkZgrzK+L+vXK4pyZ8t4A==",
+          "metadataUrl": "https://registry.npmjs.org/update-browserslist-db/1.3.4"
+        },
+        "node_modules/vite": {
+          "name": "vite",
+          "version": "7.3.7",
+          "resolved": "https://registry.npmjs.org/vite/-/vite-7.3.7.tgz",
+          "integrity": "sha512-AHEzTORMbi7/7aXp7w7KZ5+DCUdSeLsJz0grY8xHpc9DHdYb0vQu6DqJfm2tOw3gDExNgPgnJTXxM6syYFHaCA==",
+          "metadataUrl": "https://registry.npmjs.org/vite/7.3.7"
+        },
+        "node_modules/yallist": {
+          "name": "yallist",
+          "version": "3.1.1",
+          "resolved": "https://registry.npmjs.org/yallist/-/yallist-3.1.1.tgz",
+          "integrity": "sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g==",
+          "metadataUrl": "https://registry.npmjs.org/yallist/3.1.1"
+        },
+        "node_modules/zustand": {
+          "name": "zustand",
+          "version": "5.0.16",
+          "resolved": "https://registry.npmjs.org/zustand/-/zustand-5.0.16.tgz",
+          "integrity": "sha512-Uv7e327ihlCfayfja3hDc0M64Upev1LWBKpRobdK4NyovDDPeeX4imWXc/wzC1yc6fkYPoAY/ncKVPAs2jrtQw==",
+          "metadataUrl": "https://registry.npmjs.org/zustand/5.0.16"
+        }
+      }
+    }
+  }
+}

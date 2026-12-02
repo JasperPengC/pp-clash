@@ -8,6 +8,7 @@ import { createTrayPublisher } from '../application/tray-sync';
 import { restoreProxySelections } from '../application/restore-proxy-selections';
 import { runtimeOf, overrideOf, configurationInputs, prepareConfigCandidate, type ConfigInputs } from '../application/configuration';
 import type { Profile, CustomRule, ProxyRuntimeSnapshot, ProxyGroup, ToastKind, Toast, AppSettings, OutboundMode, KernelPhase } from '../domain/app';
+import { normalizeNetworkDiagnostics } from '../domain/network-diagnostics';
 import { DEFAULT_SETTINGS } from '../domain/settings';
 export type { Profile, CustomRule, ProxyNode, ProxyRuntimeSnapshot, ProxyGroup, ThemeMode, ToastKind, Toast, AppSettings, OutboundMode, DnsNameserverMode, OverrideFile, KernelPhase } from '../domain/app';
 export { DEFAULT_SETTINGS } from '../domain/settings';
@@ -810,6 +811,8 @@ export const useApp = create<AppStore>((set, get) => ({
       delete (settings as AppSettings & Record<string, unknown>).egressGuard;
       delete (settings as AppSettings & Record<string, unknown>).egressGuardNode;
       settings.textSize = normalizeTextSize(rawSettings.textSize);
+      settings.networkDiagnostics = normalizeNetworkDiagnostics(rawSettings);
+      if (settings.networkDiagnostics === 'ask') settings.networkDiagnosticsNoticeVersion = 0;
       // v2：进阶功能默认开启（老用户只迁移一次，之后尊重用户选择）
       const savedVersion = typeof rawSettings.settingsVersion === 'number'
         ? rawSettings.settingsVersion

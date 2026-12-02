@@ -1,12 +1,16 @@
 """离线执行发布门禁和安装包命名入口，不调用 GitHub 或实际编译。"""
 import hashlib
+import io
+import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
+import zipfile
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 PACKAGES = [
@@ -28,6 +32,37 @@ class ReleaseGateTests(unittest.TestCase):
         return subprocess.run([sys.executable, str(SCRIPTS / "validate-release.py"),
                                *args], capture_output=True, text=True)
 
+    def source_fixture(self, root, bad_license=False, extra_license=False, commit=None, forged_license=False):
+        """Write a tiny independent source/notice delivery, using no builder mocks."""
+        prefix = 'PP_Clash-0.2.1'
+        payloads = {'application/LICENSE': b'license fixture\n',
+                    'application/package.json': b'{"version":"0.2.1"}\n'}
+        metadata = {'schema': 1, 'version': '0.2.1', 'sourceCommit': 'a' * 40,
+                    'components': [{'name': 'application', 'version': '0.2.1'}],
+                    'entries': [{'path': name, 'type': 'file', 'mode': 0o644,
+                                 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
+                                for name, data in sorted(payloads.items())]}
+        archive = root / f'{prefix}-corresponding-source.tar.gz'
+        with tarfile.open(archive, 'w:gz') as tar:
+            for name, data in {**payloads, 'SOURCE-MANIFEST.json': json.dumps(metadata).encode()}.items():
+                item = tarfile.TarInfo(name); item.mode = 0o644; item.size = len(data)
+                tar.addfile(item, io.BytesIO(data))
+        metadata['archiveSha256'] = hashlib.sha256(archive.read_bytes()).hexdigest()
+        metadata['archiveBytes'] = archive.stat().st_size
+        (root / f'{prefix}-source-manifest.json').write_text(json.dumps(metadata))
+        license_data = b'license fixture\n'
+        license_manifest = {'schema': 1, 'version': '0.2.1', 'sourceCommit': commit or 'a' * 40,
+                            'entries': [{'path': 'application/LICENSE', 'bytes': len(license_data),
+                                         'sha256': hashlib.sha256(license_data).hexdigest()}]}
+        if forged_license:
+            license_data = b'rewritten without source agreement\n'
+            license_manifest['entries'][0].update(bytes=len(license_data), sha256=hashlib.sha256(license_data).hexdigest())
+        with zipfile.ZipFile(root / f'{prefix}-licenses.zip', 'w') as bundle:
+            bundle.writestr('application/LICENSE', b'bad' if bad_license else license_data)
+            bundle.writestr('LICENSES-MANIFEST.json', json.dumps(license_manifest))
+            if extra_license:
+                bundle.writestr('../escape', b'not in manifest')
+
     def test_only_a_matching_version_tag_can_publish(self):
         for ref, publish, success in [
             ("refs/heads/main", "false", True),
@@ -41,6 +76,74 @@ class ReleaseGateTests(unittest.TestCase):
                 result = self.run_gate("ref", "--version", "0.2.1", "--ref", ref,
                                        "--publish", publish)
                 self.assertEqual(result.returncode == 0, success, result.stderr)
+
+    def test_source_delivery_cannot_be_omitted_from_source_required_release(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in PACKAGES:
+                (root / name).write_bytes(b'release fixture')
+            result = self.run_gate('files', '--version', '0.2.1', '--directory', tmp, '--source')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('corresponding-source.tar.gz', result.stderr)
+            self.assertFalse((root / 'SHA256SUMS').exists())
+
+    def test_fake_source_delivery_is_rejected_before_checksums_are_created(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in PACKAGES + ['PP_Clash-0.2.1-corresponding-source.tar.gz',
+                                    'PP_Clash-0.2.1-source-manifest.json', 'PP_Clash-0.2.1-licenses.zip']:
+                (root / name).write_bytes(b'not verified source')
+            result = self.run_gate('files', '--version', '0.2.1', '--directory', tmp, '--source')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn('unrecognized arguments', result.stderr)
+            self.assertFalse((root / 'SHA256SUMS').exists())
+
+    def test_complete_source_delivery_is_verified_and_included_in_checksums(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for index, name in enumerate(PACKAGES):
+                nested = root / f'runner-{index}' / name
+                nested.parent.mkdir(); nested.write_bytes(b'release fixture')
+            self.source_fixture(root)
+            result = self.run_gate('files', '--version', '0.2.1', '--directory', tmp, '--source')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            lines = (root / 'SHA256SUMS').read_text().splitlines()
+            self.assertEqual(len(lines), 13)
+            for line in lines:
+                digest, name = line.split('  ')
+                self.assertEqual(digest, hashlib.sha256((root / name).read_bytes()).hexdigest())
+            result = self.run_gate('files', '--version', '0.2.1', '--directory', tmp,
+                                   '--source', '--verify-checksums')
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_changed_unsafe_or_mismatched_license_stops_before_mutating_release(self):
+        for args in [{'bad_license': True}, {'extra_license': True}, {'commit': 'b' * 40}, {'forged_license': True}]:
+            with self.subTest(args=args), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                for name in PACKAGES:
+                    nested = root / 'runner' / name
+                    nested.parent.mkdir(exist_ok=True); nested.write_bytes(b'release fixture')
+                self.source_fixture(root, **args)
+                result = self.run_gate('files', '--version', '0.2.1', '--directory', tmp, '--source')
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('许可', result.stderr)
+                self.assertFalse((root / 'SHA256SUMS').exists())
+                self.assertTrue((root / 'runner' / PACKAGES[0]).is_file())
+
+    def test_same_version_source_from_another_commit_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in PACKAGES:
+                (root / name).write_bytes(b'release fixture')
+            self.source_fixture(root)
+            result = self.run_gate('files', '--version', '0.2.1', '--directory', tmp,
+                                   '--source', '--source-commit', 'b' * 40)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('源提交不一致', result.stderr)
+            self.assertFalse((root / 'SHA256SUMS').exists())
+            result = self.run_gate('files', '--version', '0.2.1', '--directory', tmp,
+                                   '--source', '--source-commit', 'a' * 40)
+            self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_complete_package_set_generates_correct_checksums(self):
         with tempfile.TemporaryDirectory() as tmp:

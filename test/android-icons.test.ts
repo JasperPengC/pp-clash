@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -52,6 +53,17 @@ dependencies {
   expect(readFileSync(join(project, 'app/src/main/jniLibs/arm64-v8a/libppclash_node.so'), 'utf8')).toBe('fixture android-arm64/node');
   expect(readFileSync(join(project, 'app/src/main/jniLibs/x86_64/libppclash_node.so'), 'utf8')).toBe('fixture android-x64/node');
   expect(readFileSync(join(project, 'app/src/main/assets/ppclash-cloud/service-bootstrap.cjs'), 'utf8')).toBe('fixture service-bootstrap.cjs');
+  const legal = join(project, 'app/src/main/assets/ppclash-legal');
+  for (const file of ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'SOURCE_CODE.md', 'PROJECT_POLICY.md', 'PRIVACY.md',
+    'licenses/mihomo.txt', 'licenses/sub-store.txt', 'licenses/node.txt', 'licenses/phosphor-icons.txt']) {
+    expect(readFileSync(join(legal, file))).toEqual(readFileSync(file));
+  }
+  const sourceLocation = JSON.parse(readFileSync(join(legal, 'source-location.json'), 'utf8'));
+  expect(sourceLocation.applicationVersion).toBe(JSON.parse(readFileSync('package.json', 'utf8')).version);
+  for (const row of readFileSync(join(legal, 'SHA256SUMS'), 'utf8').trim().split('\n')) {
+    const [digest, file] = row.split('  ');
+    expect(createHash('sha256').update(readFileSync(join(legal, file))).digest('hex')).toBe(digest);
+  }
   const manifest = readFileSync(join(project, 'app/src/main/AndroidManifest.xml'), 'utf8');
   expect(manifest).toContain('android:windowSoftInputMode="adjustNothing"');
   const activity = readFileSync(join(project, 'app/src/main/java/com/ppclash/app/MainActivity.kt'), 'utf8');
