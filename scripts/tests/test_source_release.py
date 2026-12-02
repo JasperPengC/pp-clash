@@ -2,6 +2,7 @@
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import runpy
 import subprocess
@@ -248,7 +249,11 @@ class SourceReleaseTests(unittest.TestCase):
             archive = Path(tmp) / 'source.tar.gz'; api['archive_tree'](root, archive, metadata)
             destination = Path(tmp) / 'out'
             api['extract_archive'](archive.read_bytes(), destination)
-            self.assertTrue((destination / 'application/build.sh').stat().st_mode & 0o100)
+            restored = destination / 'application/build.sh'
+            self.assertEqual(restored.read_bytes(), script.read_bytes())
+            # Windows has no POSIX executable permission to restore.
+            if os.name != 'nt':
+                self.assertTrue(restored.stat().st_mode & 0o100)
             self.assertTrue((destination / 'application/link').is_symlink())
 
     def test_licenses_zip_manifest_checks_real_payload(self):
@@ -294,16 +299,60 @@ class SourceReleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); archive = root / 'module.zip'
             prefix = 'example.com/fixture@v1.0.0/'
-            contents = {'go.mod': b'module example.com/fixture\n', 'main.go': b'package fixture\n'}
+            contents = {'go.mod': b'module example.com/fixture\n',
+                        'main.go': b'package fixture // /fixture/runner/source\n'}
             with zipfile.ZipFile(archive, 'w') as zipped:
                 for name, data in contents.items(): zipped.writestr(prefix + name, data)
             expected_lines = ''.join(hashlib.sha256(contents[name]).hexdigest() + '  ' + prefix + name + '\n' for name in sorted(contents))
             expected = 'h1:' + base64.b64encode(hashlib.sha256(expected_lines.encode()).digest()).decode()
-            api['extract_go_source'](archive, root / 'source', 'example.com/fixture', 'v1.0.0', expected)
-            self.assertEqual((root / 'source/main.go').read_bytes(), contents['main.go'])
+            tree = root / 'tree'
+            main = tree / 'source/main.go'
+            verified = api['extract_go_source'](archive, main.parent, 'example.com/fixture', 'v1.0.0', expected)
+            self.assertEqual(main.read_bytes(), contents['main.go'])
+            prefixes = {'home': '/fixture/runner'}
+            evidence = api['audit_local_paths'](tree, root / 'pristine', prefixes, verified)
+            self.assertEqual([row['path'] for row in evidence], ['source/main.go'])
+            main.write_bytes(contents['main.go'] + b'// changed\n')
+            with self.assertRaisesRegex(ValueError, '本机路径泄露'):
+                api['audit_local_paths'](tree, root / 'pristine', prefixes, verified)
             with zipfile.ZipFile(archive, 'a') as zipped: zipped.writestr(prefix + 'extra', b'tampered')
             with self.assertRaisesRegex(ValueError, 'checksum|摘要'):
                 api['extract_go_source'](archive, root / 'other', 'example.com/fixture', 'v1.0.0', expected)
+
+    def test_cargo_path_provenance_comes_from_locked_crate_archive(self):
+        api = self.api()
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp) / 'tree'
+            home = '/fixture/runner'
+            crate = 'fixture-1.0.0'
+            vendor = tree / 'dependencies/cargo/vendor'
+            member = vendor / crate / '.github/workflows/check.yml'
+            member.parent.mkdir(parents=True)
+            path = f'{crate}/.github/workflows/check.yml'
+            original = f'example: {home}/tool\n'.encode()
+            cache = Path(tmp) / 'cargo/registry/cache/registry'
+            cache.mkdir(parents=True)
+            archive = cache / f'{crate}.crate'
+            with tarfile.open(archive, 'w:gz') as packed:
+                entry = tarfile.TarInfo(path)
+                entry.size = len(original)
+                packed.addfile(entry, io.BytesIO(original))
+            lock = Path(tmp) / 'Cargo.lock'
+            lock.write_text('[[package]]\nname = "fixture"\nversion = "1.0.0"\n'
+                            'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
+                            f'checksum = "{api["sha256"](archive)}"\n')
+            provenance = api['cargo_archive_provenance'](vendor, cache.parents[2], [lock])
+            member.write_bytes(original)
+            audit = api['audit_local_paths']
+            self.assertEqual(len(audit(tree, tree / 'pristine', {'home': home}, cargo_provenance=provenance)), 1)
+            member.write_bytes(original + b'# locally modified\n')
+            with self.assertRaisesRegex(ValueError, '本机路径泄露'):
+                audit(tree, tree / 'pristine', {'home': home}, cargo_provenance=provenance)
+            member.write_bytes(original)
+            with archive.open('ab') as tampered:
+                tampered.write(b'unlocked archive bytes')
+            with self.assertRaisesRegex(ValueError, '本机路径泄露'):
+                audit(tree, tree / 'pristine', {'home': home}, cargo_provenance=provenance)
 
 
     def test_licenses_bundle_includes_third_party_notice_and_delivery_guide(self):
@@ -438,6 +487,35 @@ class SourceReleaseTests(unittest.TestCase):
             (pristine / 'README').write_text('/fixture/current-stage/private-state')
             with self.assertRaisesRegex(ValueError, 'local|本机'):
                 api['audit_local_paths'](tree, pristine, prefixes)
+
+    def test_local_path_audit_requires_unchanged_pinned_bytes_for_shared_runner_home(self):
+        api = self.api()
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp) / 'tree'
+            dependency = tree / 'dependencies/npm/tauri.node'
+            dependency.parent.mkdir(parents=True)
+            # Build the runner path at runtime so this shipped test passes the audit too.
+            runner_home = '/home/' + 'runner'
+            upstream = b'\x00' + runner_home.encode() + b'/.cargo/registry/source.rs\x00'
+            dependency.write_bytes(upstream)
+            prefixes = {'home': runner_home, 'checkout': runner_home + '/work/pp-clash/pp-clash',
+                        'stage': runner_home + '/work/_temp/source-release', 'cache': runner_home + '/.cache/source-release'}
+            delivery_tests = tree / 'delivery-tools/tests/test_source_release.py'
+            delivery_tests.parent.mkdir(parents=True)
+            delivery_tests.write_bytes(Path(__file__).read_bytes())
+            verified = {dependency: hashlib.sha256(upstream).hexdigest()}
+            report = api['audit_local_paths'](tree, tree / 'pristine', prefixes, verified)
+            self.assertEqual(report[0]['path'], 'dependencies/npm/tauri.node')
+            self.assertNotIn(runner_home, json.dumps(report))
+            for contents, pin_changed_bytes in [
+                (upstream + b' altered', False),
+                *((prefixes[label].encode() + b'/generated', True) for label in ('stage', 'cache', 'checkout')),
+            ]:
+                with self.subTest(contents=contents):
+                    dependency.write_bytes(contents)
+                    known = {dependency: hashlib.sha256(contents).hexdigest()} if pin_changed_bytes else verified
+                    with self.assertRaisesRegex(ValueError, '本机路径泄露'):
+                        api['audit_local_paths'](tree, tree / 'pristine', prefixes, known)
 
 
 if __name__ == '__main__':
