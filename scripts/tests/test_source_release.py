@@ -2,6 +2,7 @@
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import runpy
 import subprocess
@@ -248,7 +249,11 @@ class SourceReleaseTests(unittest.TestCase):
             archive = Path(tmp) / 'source.tar.gz'; api['archive_tree'](root, archive, metadata)
             destination = Path(tmp) / 'out'
             api['extract_archive'](archive.read_bytes(), destination)
-            self.assertTrue((destination / 'application/build.sh').stat().st_mode & 0o100)
+            restored = destination / 'application/build.sh'
+            self.assertEqual(restored.read_bytes(), script.read_bytes())
+            # Windows has no POSIX executable permission to restore.
+            if os.name != 'nt':
+                self.assertTrue(restored.stat().st_mode & 0o100)
             self.assertTrue((destination / 'application/link').is_symlink())
 
     def test_licenses_zip_manifest_checks_real_payload(self):
@@ -438,6 +443,30 @@ class SourceReleaseTests(unittest.TestCase):
             (pristine / 'README').write_text('/fixture/current-stage/private-state')
             with self.assertRaisesRegex(ValueError, 'local|本机'):
                 api['audit_local_paths'](tree, pristine, prefixes)
+
+    def test_local_path_audit_requires_unchanged_pinned_bytes_for_shared_runner_home(self):
+        api = self.api()
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp) / 'tree'
+            dependency = tree / 'dependencies/npm/tauri.node'
+            dependency.parent.mkdir(parents=True)
+            upstream = b'\x00/home/runner/.cargo/registry/source.rs\x00'
+            dependency.write_bytes(upstream)
+            prefixes = {'home': '/home/runner', 'checkout': '/home/runner/work/pp-clash/pp-clash',
+                        'stage': '/home/runner/work/_temp/source-release', 'cache': '/home/runner/.cache/source-release'}
+            verified = {dependency: hashlib.sha256(upstream).hexdigest()}
+            report = api['audit_local_paths'](tree, tree / 'pristine', prefixes, verified)
+            self.assertEqual(report[0]['path'], 'dependencies/npm/tauri.node')
+            self.assertNotIn('/home/runner', json.dumps(report))
+            for contents, pin_changed_bytes in [
+                (upstream + b' altered', False),
+                *((prefixes[label].encode() + b'/generated', True) for label in ('stage', 'cache', 'checkout')),
+            ]:
+                with self.subTest(contents=contents):
+                    dependency.write_bytes(contents)
+                    known = {dependency: hashlib.sha256(contents).hexdigest()} if pin_changed_bytes else verified
+                    with self.assertRaisesRegex(ValueError, '本机路径泄露'):
+                        api['audit_local_paths'](tree, tree / 'pristine', prefixes, known)
 
 
 if __name__ == '__main__':
