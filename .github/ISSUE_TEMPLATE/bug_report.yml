@@ -4,13 +4,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        这里仅接收技术反馈，不接收节点/订阅销售、推荐、推广、邀请码、返利或导流内容。
+        请描述客户端故障。社区规则见 [项目政策](https://github.com/JasperPengC/pp-clash/blob/main/PROJECT_POLICY.md)。
         请勿上传真实订阅、密码、UUID、令牌、访问记录或未经检查的诊断包。疑似漏洞请先阅读 [安全报告](https://github.com/JasperPengC/pp-clash/blob/main/SECURITY.md)。
   - type: input
     id: version
     attributes:
       label: 应用版本 / Version
-      placeholder: 如 0.2.5，注明正式版或自行构建
+      placeholder: 填写设置页中的版本号，并注明正式版或自行构建
     validations:
       required: true
   - type: input
