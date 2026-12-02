@@ -113,7 +113,7 @@ CI rebuilds Sub-Store from pinned source and locked dependencies, then prepares 
 
 The separate [Android Node runtime dependency workflow](.github/workflows/android-runtime.yml) builds both runtimes from pinned source when that dependency needs updating. Its dependency releases do not replace the latest application release.
 
-Manual Release workflow runs build artifacts by default. Publishing requires a matching application version tag and an explicit publish option; pushing a version tag also starts the release process.
+App releases start when a matching version tag (`vX.Y.Z`) is pushed for a commit on `main`. GitHub Actions builds and verifies the installers, corresponding source, and licenses, then publishes them together. See the [release procedure](CONTRIBUTING.md#release-process).
 
 ## Open-source projects
 

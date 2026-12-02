@@ -92,6 +92,11 @@ class WorkflowPolicyTests(unittest.TestCase):
         result = self.check(workflows)
         self.assertEqual(result.returncode, 0, result.stderr)
         for label, change in [
+            ("manual application release", lambda w: w["release.yml"]["on"].update(workflow_dispatch=None)),
+            ("reusable application release", lambda w: w["release.yml"]["on"].update(workflow_call=None)),
+            ("tag trigger removed", lambda w: w["release.yml"]["on"].pop("push")),
+            ("publish without tag push guard", lambda w: w["release.yml"]["jobs"]["publish"].update(
+                {"if": "startsWith(github.ref, 'refs/tags/v')"})),
             ("release fork", lambda w: w["release.yml"]["jobs"]["preflight"].pop("if", None)),
             ("release shallow", lambda w: w["release.yml"]["jobs"]["preflight"]["steps"][0]["with"].pop("fetch-depth", None)),
             ("release bypass", lambda w: w["release.yml"]["jobs"]["publish"].pop("needs", None)),
