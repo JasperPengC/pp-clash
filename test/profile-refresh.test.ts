@@ -29,6 +29,42 @@ const deferred = <T,>() => {
 };
 const current = (id = 'active') => useApp.getState().profiles.find(p => p.id === id);
 
+it('下载期间当前节点证据到达不静默取消订阅更新', async () => {
+  const download = deferred<ReturnType<typeof payload>>();
+  useApp.setState(s => ({ kernelPhase: 'running', connectedAt: 55, proxyRuntime: null,
+    groups: [{ name: 'Main', type: 'Selector', now: 'old-node', nodes: [{ name: 'old-node', type: 'Socks5', delay: null }] }],
+    settings: { ...s.settings, customRules: [{ id: 'linux', enabled: true, type: 'DOMAIN-SUFFIX', payload: 'linux.do', target: '__CURRENT__' }] },
+  }));
+  vi.mocked(api.fetchSubscription).mockImplementationOnce(() => download.promise);
+  const pending = useApp.getState().refreshProfile('active');
+  useApp.setState(s => ({ proxyRuntime: { profileId: s.activeId, revision: s.runtimeConfigRevision,
+    connectedAt: s.connectedAt, proxies: { 'old-node': { type: 'Socks5' } } } }));
+  download.resolve(payload());
+  expect(await pending).toBe(true);
+  expect(current()!.raw).toBe(newRaw);
+  expect(api.commitConfig).toHaveBeenCalledOnce();
+});
+
+it.each(['自动规则', '节点覆写'])('订阅内容未变化时%s的节点证据不会使自身热更新回滚', async kind => {
+  useApp.setState(s => ({ kernelPhase: 'running', connectedAt: 55,
+    groups: [{ name: 'Main', type: 'Selector', now: 'old-node', nodes: [{ name: 'old-node', type: 'Socks5', delay: null }] }],
+    proxyRuntime: { profileId: 'active', revision: s.runtimeConfigRevision, connectedAt: 55,
+      proxies: { 'old-node': { type: 'Socks5' } } },
+    settings: { ...s.settings,
+      customRules: kind === '自动规则' ? [{ id: 'current', enabled: true, type: 'DOMAIN-SUFFIX', payload: 'fixture.invalid', target: '__CURRENT__' }] : [],
+      overrides: kind === '节点覆写' ? [{ id: 'current', name: '当前节点', enabled: true, mode: 'yaml', text: 'rules:\n  - DOMAIN-SUFFIX,fixture.invalid,{{CURRENT_NODE}}' }] : [],
+    },
+  }));
+  vi.mocked(api.fetchSubscription).mockResolvedValue(payload(oldRaw));
+  expect(await useApp.getState().refreshProfile('active')).toBe(true);
+  expect(current()).toMatchObject({ raw: oldRaw, name: '候选名称', updateIntervalHours: 12 });
+  expect(current()!.updatedAt).toBeGreaterThan(123);
+  expect(JSON.parse(loaded).rules).toContain(`DOMAIN-SUFFIX,fixture.invalid,${kind === '自动规则' ? 'Main' : 'old-node'}`);
+  expect(useApp.getState().proxyRuntime?.revision).toBe(useApp.getState().runtimeConfigRevision);
+  expect(api.finishConfig).toHaveBeenCalledWith(expect.any(String), false);
+  expect(api.finishConfig).not.toHaveBeenCalledWith(expect.any(String), true);
+});
+
 it('Sub-Store 来源更新使用同一引擎重生成并保存关联', async () => {
   useApp.setState(s => ({ profiles: s.profiles.map(p => p.id === 'inactive'
     ? { ...p, sourceType: 'substore', subStore: { kind: 'collection', name: 'daily / 特殊' }, url: '' } : p) }));

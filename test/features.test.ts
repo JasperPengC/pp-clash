@@ -184,7 +184,7 @@ describe('自定义规则（结构化）', () => {
     expect(cfg.rules).toContain('MATCH,G');
   });
 
-  it('当前节点占位符会解析成实际节点名', async () => {
+  it('当前节点自动规则跟随主出口分组', async () => {
     const out = await generateConfig(RAW, DEFAULT_POLICY, {
       ...RUNTIME,
       currentNode: 'NodeA',
@@ -193,7 +193,7 @@ describe('自定义规则（结构化）', () => {
       ],
     });
     const cfg = JSON.parse(out.config);
-    expect(cfg.rules).toContain('DOMAIN-SUFFIX,x.test,NodeA');
+    expect(cfg.rules).toContain('DOMAIN-SUFFIX,x.test,G');
   });
 
   it('覆写里的 {{CURRENT_NODE}} 会被替换', async () => {

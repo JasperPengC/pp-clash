@@ -55,7 +55,11 @@ it('取消后等待生成结束再解锁，保留真实订阅库且可以重新�
   await act(async () => cancellation.resolve(true)); expect(button('加入应用')?.disabled).toBe(true); noImport();
   await act(async () => response.reject('SUB_STORE_PREVIEW_CANCELLED'));
   expect(host.textContent).toContain('生成已取消'); expect(button('加入应用')?.disabled).toBe(false); noImport();
-  response = deferred(); await click('加入应用'); await act(async () => response.resolve(output));
+  response = deferred(); await click('加入应用');
+  await act(async () => {
+    response.resolve(output);
+    await vi.waitFor(() => expect(useApp.getState().profiles).toHaveLength(1));
+  });
   expect(useApp.getState().profiles).toHaveLength(1); expect(api.saveAppState).toHaveBeenCalled();
   expect(host.textContent).toContain('已加入应用订阅');
 });

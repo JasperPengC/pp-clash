@@ -50,8 +50,10 @@ export interface RuntimeOptions {
   snifferOverrideDestination?: boolean;
   /** 自定义规则：插在内置防护规则之后、订阅规则之前。 */
   customRules?: CustomRule[];
-  /** 当前实际使用的节点名；供 MATCH/当前节点与覆写占位符使用。 */
+  /** 当前实际使用的节点名；供覆写占位符使用，自动规则跟随主出口。 */
   currentNode?: string;
+  /** 来自当前订阅与运行会话的控制器成员证据，允许 provider 动态节点。 */
+  currentNodeConfirmed?: boolean;
   /** 当前订阅明确固定的 Selector 选择，在 TUN 启动接管前生效。 */
   fixedNodes?: Record<string, string>;
   /** 当前订阅已确认的手动选择；无效记忆跳过，不固定自动策略。 */
@@ -235,6 +237,29 @@ export async function generateConfig(
     ruleEdits
   );
 
+  const primary = routingPolicy(groups as Array<{ name: string; type: string; proxies?: string[] }>, subscriptionRules).primary;
+  const targets = new Set(['DIRECT', 'REJECT', 'REJECT-DROP',
+    ...proxies.map(value => String(asDict(value).name)), ...groups.map(value => String(asDict(value).name))]);
+  // 切换订阅或更新移除节点时，旧运行快照不能成为新配置的规则目标。
+  let currentNode = runtime.currentNode && (targets.has(runtime.currentNode) || runtime.currentNodeConfirmed) ? runtime.currentNode : '';
+  if (!currentNode) {
+    let name = primary;
+    const visited = new Set<string>();
+    while (name && !visited.has(name)) {
+      visited.add(name);
+      const group = groups.map(asDict).find(g => g.name === name);
+      if (!group) { currentNode = name; break; }
+      const selection = runtime.fixedNodes?.[name] ?? runtime.selectedNodes?.[name];
+      const selectable = group.type === 'select' || (runtime.stableRouting && ['url-test', 'fallback'].includes(String(group.type)));
+      if (!selectable || !selection || !asArray(group.proxies).includes(selection)
+        || ['filter', 'exclude-filter', 'exclude-type'].some(key => Boolean(group[key]))) break;
+      name = selection;
+    }
+  }
+  currentNode ||= primary || 'DIRECT';
+  // 延迟到覆写后绑定主出口；显式覆写同一规则时仍可替换此自动目标。
+  const currentRoute = '__PPCLASH_CURRENT_ROUTE__';
+
   const guardRules = buildGuardRules(policy);
 
   let config: Dict = {
@@ -285,7 +310,7 @@ export async function generateConfig(
         .filter((r) => r.enabled)
         .map((r) => {
           const target =
-            r.target === '__CURRENT__' ? runtime.currentNode || 'DIRECT' : r.target;
+            r.target === '__CURRENT__' ? currentRoute : r.target;
           return r.type === 'MATCH' ? `MATCH,${target}` : `${r.type},${r.payload},${target}`;
         }),
       ...subscriptionRules,
@@ -327,7 +352,7 @@ export async function generateConfig(
     if (!override.text.trim()) continue;
     const text = override.text.replace(
       /\{\{CURRENT_NODE\}\}/g,
-      runtime.currentNode || 'DIRECT'
+      currentNode
     );
     if (override.mode === 'js') {
       try {
@@ -352,6 +377,9 @@ export async function generateConfig(
 
   const finalGroups = asArray(config['proxy-groups']).map(asDict);
   const plan = routingPolicy(finalGroups as Array<{ name: string; type: string; proxies?: string[] }>, asArray(config.rules).map(String));
+  config.rules = asArray(config.rules).map(value => {
+    return String(value).split(',').map(part => part.trim() === currentRoute ? (plan.primary || currentNode) : part).join(',');
+  });
   if (runtime.stableRouting) {
     config['proxy-groups'] = asArray(config['proxy-groups']).map(value => {
       const group = { ...asDict(value) };

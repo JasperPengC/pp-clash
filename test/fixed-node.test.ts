@@ -37,6 +37,25 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 const puts = () => vi.mocked(api.mihomo).mock.calls.filter(([method]) => method === 'PUT');
 
+it.each([
+  ['system', false], ['tun', false], ['system', true], ['tun', true],
+] as const)('%s启动读取当前节点证据不会误取消恢复（固定=%s）', async (capture, hasFixed) => {
+  useApp.setState(s => ({ kernelPhase: 'stopped', connectedAt: null, groups: [], proxyRuntime: null, routing: null,
+    tunEnabled: capture === 'tun', sysProxyEnabled: false,
+    profiles: [{ ...profile, raw: JSON.stringify({
+      proxies: ['A', 'B', 'C'].map(name => ({ name, type: 'socks5', server: '127.0.0.1', port: 1080 })),
+      'proxy-groups': [{ name: 'Main', type: 'select', proxies: ['A', 'B', 'C'] }], rules: ['MATCH,Main'],
+    }) }], fixedNodes: hasFixed ? { p: { Main: 'B' } } : {},
+    selectedNodes: { p: { Main: 'C' } },
+    settings: { ...s.settings, customRules: [{ id: 'linux', enabled: true, type: 'DOMAIN-SUFFIX', payload: 'linux.do', target: '__CURRENT__' }] },
+  }));
+  await useApp.getState().startKernel(true);
+  expect(useApp.getState().kernelPhase).toBe('running');
+  expect(useApp.getState().kernelError).toBeNull();
+  expect(selected).toBe(hasFixed ? 'B' : 'C');
+  expect(api.stopKernel).not.toHaveBeenCalled();
+});
+
 it('固定旗标先实际选择并验证该组节点，确认成功后唯一标记并持久化', async () => {
   expect(await useApp.getState().toggleFixedNode('Main', 'B')).toBe(true);
   expect(selected).toBe('B'); expect(fixed()).toBe('B');

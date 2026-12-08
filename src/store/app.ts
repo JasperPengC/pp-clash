@@ -6,7 +6,7 @@ import { isGroupNode, parseRuntimeGroups } from '../core/proxy-runtime';
 import { createStatePersistence } from '../application/persistence';
 import { createTrayPublisher } from '../application/tray-sync';
 import { restoreProxySelections } from '../application/restore-proxy-selections';
-import { runtimeOf, overrideOf, configurationInputs, prepareConfigCandidate, type ConfigInputs } from '../application/configuration';
+import { configurationInputs, prepareConfigCandidate, type ConfigInputs } from '../application/configuration';
 import type { Profile, CustomRule, ProxyRuntimeSnapshot, ProxyGroup, ToastKind, Toast, AppSettings, OutboundMode, KernelPhase } from '../domain/app';
 import { normalizeNetworkDiagnostics } from '../domain/network-diagnostics';
 import { DEFAULT_SETTINGS } from '../domain/settings';
@@ -16,7 +16,7 @@ import { create } from 'zustand';
 import { createSettingsApplication, type SettingsApplicationOptions, type SettingsApplicationResult } from '../application/apply-runtime-settings';
 import { Lifecycle } from '../core/lifecycle';
 import { api, DATA_DIR, isTauri, previewMode, setMihomoBase, setMihomoSecret } from '../core/api';
-import { generateConfig, type ConfigStats, type RuleEditState } from '../core/generator';
+import type { ConfigStats, RuleEditState } from '../core/generator';
 import type { AppUpdateInfo, WebDavRestore } from '../core/api';
 import type { Finding } from '../core/audit';
 import { DEFAULT_POLICY, type SecurityPolicy } from '../core/security';
@@ -321,7 +321,7 @@ async function selectNodeFor(token: number, profileId: string | null, group: str
 function restorationContextOf(s: AppStore): string {
   const inputs = configInputsOf(s);
   // 恢复会改变观测节点；取消其它分组固定也不改变本次连接的配置/控制器身份。
-  return JSON.stringify(inputs && { ...inputs, runtime: { ...inputs.runtime, currentNode: '', fixedNodes: {}, selectedNodes: {} } });
+  return JSON.stringify(inputs && { ...inputs, runtime: { ...inputs.runtime, currentNode: '', currentNodeConfirmed: false, fixedNodes: {}, selectedNodes: {} } });
 }
 
 function restorationCurrent(token: number, profileId: string | null, context: string): boolean {
@@ -570,15 +570,17 @@ function configInputsOf(s: AppStore) { return configurationInputs(s, preparedInp
 
 /** 候选只借用生成输入，不提前替换订阅或修改活动身份。 */
 function configInputsForProfile(s: AppStore, profile: Profile): ConfigInputs {
+  const sameInput = s.activeId === profile.id && s.profiles.find(p => p.id === profile.id)?.raw === profile.raw;
   return configInputsOf({ ...s, activeId: profile.id,
     profiles: s.profiles.map(p => p.id === profile.id ? profile : p),
-    groups: s.activeId === profile.id ? s.groups : [] })!;
+    groups: sameInput ? s.groups : [], routing: sameInput ? s.routing : null,
+    proxyRuntime: sameInput ? s.proxyRuntime : null })!;
 }
 
 function profileRefreshInputKey(s: AppStore, profile: Profile): string {
   const inputs = configInputsForProfile(s, profile);
   // 手选节点允许在下载期间变化；提交时基于最新选择重新生成候选。
-  return JSON.stringify({ ...inputs, runtime: { ...inputs.runtime, currentNode: '', selectedNodes: {} } });
+  return JSON.stringify({ ...inputs, runtime: { ...inputs.runtime, currentNode: '', currentNodeConfirmed: false, selectedNodes: {} } });
 }
 
 async function validateImportedProfile(state: AppStore, profile: Profile, current: () => boolean) {
@@ -698,10 +700,12 @@ export const useApp = create<AppStore>((set, get) => ({
       dispose = await listenAppUpdateProgress(progress => {
         const current = get();
         if (!current.downloadingUpdate || progress.downloadId !== downloadId
-          || progress.received < (current.updateProgress?.received ?? 0)
+          || (progress.transferred === undefined
+            ? progress.received < (current.updateProgress?.received ?? 0)
+            : progress.transferred < (current.updateProgress?.transferred ?? 0))
           || (current.updatePhase === 'verifying' && progress.phase === 'downloading')) return;
         const elapsed = Math.max(0.001, (Date.now() - startedAt) / 1000);
-        const bytesPerSecond = progress.received / elapsed;
+        const bytesPerSecond = (progress.transferred ?? progress.received) / elapsed;
         set({ updatePhase: progress.phase, updateProgress: { ...progress, bytesPerSecond,
           remainingSeconds: progress.total && bytesPerSecond > 0 ? Math.max(0, Math.ceil((progress.total - progress.received) / bytesPerSecond)) : null } });
       });
@@ -1229,20 +1233,24 @@ export const useApp = create<AppStore>((set, get) => ({
     if (!p || before.activeId === id || before.activatingProfile || before.importing) return;
     set({ activatingProfile: true });
     try {
-      const { audit, stats } = await generateConfig(p.raw, get().policy, runtimeOf(get()), overrideOf(get()), p.ruleEdits);
+      const inputs = configInputsForProfile(get(), p);
+      const { generateConfig } = await import('../core/generator');
+      const { audit, stats } = await generateConfig(inputs.raw, inputs.policy, inputs.runtime, inputs.overrides, inputs.ruleEdits);
       if (!lifecycle.current(token)) return;
-      set({ activeId: id, audit, stats });
+      set({ activeId: id, audit, stats, groups: [], proxyRuntime: null, routing: null });
       const applied = await get().applyConfig();
       if (!lifecycle.current(token)) return;
       if (!applied) {
-        set({ activeId: before.activeId, audit: before.audit, stats: before.stats, configPath: before.configPath });
+        set({ activeId: before.activeId, audit: before.audit, stats: before.stats, configPath: before.configPath,
+          groups: before.groups, proxyRuntime: before.proxyRuntime, routing: before.routing });
         get().notify('error', '订阅配置生成失败，保留原订阅');
         return;
       }
       void persist(get());
       if (lifecycle.current(token) && get().kernelPhase === 'running' && !await get().restartKernel(true, token, true)) {
         if (get().kernelPhase === 'running') {
-          set({ activeId: before.activeId, audit: before.audit, stats: before.stats, configPath: '', routing: before.routing });
+          set({ activeId: before.activeId, audit: before.audit, stats: before.stats, configPath: '', routing: before.routing,
+            groups: before.groups, proxyRuntime: before.proxyRuntime });
           void persist(get());
           get().notify('error', '新订阅未能应用，继续使用原订阅');
         }
@@ -1395,7 +1403,15 @@ export const useApp = create<AppStore>((set, get) => ({
               if (JSON.stringify(configInputsForProfile(get(), nextProfile)) !== selectionKey) return 'retry' as const;
               // 下载与独立候选校验不占全局操作锁，仅最终提交需要串行保护。
               configPending += 1; counted = true; set({ busy: true });
-              const ownsRequest = () => current() && JSON.stringify(configInputsForProfile(get(), nextProfile)) === selectionKey;
+              let loadingRevision: number | undefined;
+              const ownsRequest = () => {
+                const state = get();
+                if (!current() || (loadingRevision !== undefined && state.runtimeConfigRevision !== loadingRevision)) return false;
+                const latest = configInputsForProfile(state, nextProfile);
+                // 自身热加载使旧观测证据过期；配置与选择仍须匹配已校验候选。
+                if (loadingRevision !== undefined) latest.runtime.currentNodeConfirmed = inputs.runtime.currentNodeConfirmed;
+                return JSON.stringify(latest) === selectionKey;
+              };
               if (!ownsRequest()) return false;
               // 固定节点不能因新订阅缺失或覆写被静默移除，再把默认节点当成更新成功。
               stage = '检查固定节点';
@@ -1471,6 +1487,7 @@ export const useApp = create<AppStore>((set, get) => ({
                   stage = '加载配置';
                   attemptedLoad = true;
                   set(s => ({ runtimeConfigRevision: s.runtimeConfigRevision + 1, runtimeConfigTransition: true }));
+                  loadingRevision = get().runtimeConfigRevision;
                   await reload();
                   if (!ownsRequest()) { await rollback(); return false; }
                   stage = '确认运行节点';
@@ -1671,7 +1688,8 @@ export const useApp = create<AppStore>((set, get) => ({
   },
 
   refreshGroups: async (quiet = true) => {
-    if (!isTauri || get().runtimeConfigTransition) return false;
+    // 身份已切到新订阅，但重启前控制器仍提供旧分组；启动后的恢复读取照常进行。
+    if (!isTauri || get().runtimeConfigTransition || (get().activatingProfile && get().kernelPhase === 'running')) return false;
     const revision = getRoutingRevision();
     const session = get();
     const epoch = proxyReadEpoch;

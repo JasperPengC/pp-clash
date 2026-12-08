@@ -136,7 +136,7 @@ function ProfileEditor({ profile, busy, refreshing, index, total, onUpdate, onMo
           <IconRefresh size={16} className={refreshing ? 'spin' : undefined} />
         </button>
       </div>
-      <div className="sub-editor-controls">
+      <div className="sub-editor-controls dialog-actions">
         <button type="button" className="btn btn-ghost" disabled={busy || picking} onClick={onClose}>取消编辑</button>
         <button type="submit" className="btn btn-primary" disabled={busy || picking || (!subStore && !source.trim()) || !changed}>保存修改</button>
       </div>
@@ -392,13 +392,13 @@ export function ProfilesPage() {
         running={kernelPhase === 'running'} onClose={() => setAdding(false)}
         onImportUrl={importProfile} onImportFile={importProfileFile} />
       {confirmProfile && <Dialog labelledBy="profile-delete-title" describedBy="profile-delete-description"
-        busy={globalBusy} onDismiss={cancelDelete}>
+        className="profile-delete-card" busy={globalBusy} onDismiss={cancelDelete}>
         <section className="profile-delete-dialog" aria-label={`确认删除订阅 ${confirmProfile.name}`}>
           <div className="profile-delete-copy">
             <h2 id="profile-delete-title">删除订阅</h2>
             <p id="profile-delete-description">确认从此设备移除“{confirmProfile.name}”吗？{confirmProfile.id === activeId ? '当前正在使用，删除后会断开连接。' : ''}</p>
           </div>
-          <div className="profile-delete-actions">
+          <div className="profile-delete-actions dialog-actions">
             <button type="button" className="btn btn-ghost" aria-label="取消删除订阅" disabled={globalBusy} onClick={cancelDelete}>取消</button>
             <button type="button" className="btn btn-danger" aria-label={`确认删除订阅 ${confirmProfile.name}`} disabled={globalBusy}
               onClick={confirmDelete}><IconTrash size={14} />删除</button>

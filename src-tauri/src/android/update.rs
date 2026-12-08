@@ -30,7 +30,8 @@ pub async fn download_app_update(app: AppHandle, url: String, sha256: Option<Str
     let state = app.state::<UpdateDownload>();
     let _guard = state.0.try_lock().map_err(|_| "更新包正在下载")?;
     let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?.join("updates");
-    let client = reqwest::Client::builder().timeout(Duration::from_secs(300)).user_agent("PP-Clash")
+    let client = reqwest::Client::builder().connect_timeout(Duration::from_secs(15)).read_timeout(Duration::from_secs(30))
+        .timeout(Duration::from_secs(300)).user_agent("PP-Clash")
         .build().map_err(|e| e.to_string())?;
     let path = crate::update_download::download_verified(&client, parsed.as_str(), &dir, "update.apk", &expected,
         |progress| crate::update_download::report_progress(&app, &download_id, progress)).await?;
