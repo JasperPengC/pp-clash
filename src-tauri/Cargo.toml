@@ -1,6 +1,6 @@
 [package]
 name = "ppclash"
-version = "0.2.6"
+version = "0.2.7"
 description = "桌面与 Android 的 mihomo 配置管理客户端"
 license = "AGPL-3.0-only"
 edition = "2021"

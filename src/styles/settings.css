@@ -2,7 +2,7 @@
 .network-diagnostics-dialog { display: flex; flex-direction: column; width: 520px; overflow: hidden; }
 .network-diagnostics-dialog header { flex: none; margin-bottom: 12px; }
 .network-diagnostics-dialog h2 { margin: 0; font-size: var(--type-section); }
-.network-diagnostics-dialog .modal-actions { flex: none; flex-wrap: wrap; justify-content: flex-start; }
+.network-diagnostics-dialog .modal-actions { flex: none; }
 .network-diagnostics-notice { color: var(--text-secondary); font-size: var(--type-body); line-height: 1.6; overflow-wrap: anywhere; }
 .network-diagnostics-notice p { margin: 0 0 12px; }
 .network-diagnostics-notice p:last-child { margin-bottom: 0; }

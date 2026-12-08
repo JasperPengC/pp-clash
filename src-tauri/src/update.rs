@@ -236,7 +236,7 @@ mod tests {
     }
 }
 
-/// 流式下载更新包到临时目录，SHA-256 校验通过后返回本地路径。
+/// 断点续传更新包到应用缓存目录，SHA-256 校验通过后返回本地路径。
 #[cfg(desktop)]
 #[tauri::command]
 pub async fn download_app_update(
@@ -245,6 +245,7 @@ pub async fn download_app_update(
     sha256: Option<String>,
     download_id: String,
 ) -> Result<String, String> {
+    use tauri::Manager;
     if !url.starts_with("http://") && !url.starts_with("https://") {
         return Err("更新地址必须是 http(s) 链接".to_string());
     }
@@ -266,15 +267,16 @@ pub async fn download_app_update(
     if !matches!(ext, "dmg" | "exe" | "msi" | "zip" | "AppImage") {
         return Err("更新包格式不受支持".to_string());
     }
-    let client = reqwest::Client::builder().timeout(Duration::from_secs(300)).user_agent("PP-Clash")
+    let client = reqwest::Client::builder().connect_timeout(Duration::from_secs(15)).read_timeout(Duration::from_secs(30))
+        .timeout(Duration::from_secs(300)).user_agent("PP-Clash")
         .build().map_err(|e| format!("创建下载客户端失败：{e}"))?;
-    let directory = std::env::temp_dir().join("PP-Clash-updates");
+    let directory = app.path().app_cache_dir().map_err(|e| format!("获取更新缓存目录失败：{e}"))?.join("updates");
     let dest = crate::update_download::download_verified(&client, &url, &directory, &safe,
         sha256.as_deref().unwrap_or(""), |progress| crate::update_download::report_progress(&app, &download_id, progress)).await?;
     Ok(dest.display().to_string())
 }
 
-/// 打开刚下载的更新包；限制在临时目录且扩展名受支持。
+/// 打开已下载的更新包；扩展名必须受支持。
 #[cfg(desktop)]
 #[tauri::command]
 pub fn open_downloaded_update(path: String) -> Result<(), String> {

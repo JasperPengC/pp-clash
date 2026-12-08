@@ -20,7 +20,7 @@ it('迟到的旧配置不能覆盖已完成的新端口设置', async () => {
   const initial=useApp.getInitialState();
   useApp.setState({...initial,activeId:'p',profiles:[{id:'p',name:'mock',url:'',raw:'proxies: []\nproxy-groups: []\nrules: []',sourceType:'file',updatedAt:0,userinfo:null,updateIntervalHours:null}],settings:{...initial.settings,mixedPort:7890,overrides:[{id:'js',name:'async',enabled:true,mode:'js',text:'function main(config) { return config; }'}]}});
   const older=useApp.getState().applyConfig();
-  expect(finish).toBeTypeOf('function');
+  await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
   useApp.getState().updateSettings({mixedPort:7891});
   expect(await useApp.getState().applyConfig()).toBe(true);
   finish(); expect(await older).toBe(false);
@@ -50,6 +50,7 @@ it('新配置完成时旧生成仍在途，忙状态保持到所有候选结束'
   useApp.setState({ ...initial, activeId: 'p', profiles: [{ id: 'p', name: 'mock', url: '', raw: 'proxies: []\nproxy-groups: []\nrules: []', updatedAt: 0, userinfo: null, updateIntervalHours: null }],
     settings: { ...initial.settings, overrides: [{ id: 'js', name: 'async', enabled: true, mode: 'js', text: 'function main(config) { return config; }' }] } });
   const older = useApp.getState().applyConfig();
+  await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
   expect(await useApp.getState().applyConfig()).toBe(true);
   expect(useApp.getState().busy).toBe(true);
   finish(); expect(await older).toBe(false);

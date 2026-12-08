@@ -62,7 +62,7 @@ export function KernelVersionPicker({ open, installed, proxyUrl, disabled, onClo
         </div>
         {more && page > 0 && <button type="button" className="btn btn-ghost kernel-picker-more" disabled={loading} onClick={() => void load(page + 1)}>{loading ? <Spinner small /> : null}加载更多版本</button>}
       </DialogBody>
-      <div className="kernel-picker-footer"><span className="field-hint">{selected || `已加载 ${versions.length} 个版本`}</span><div>
+      <div className="kernel-picker-footer"><span className="field-hint">{selected || `已加载 ${versions.length} 个版本`}</span><div className="dialog-actions">
         <button type="button" className="btn btn-ghost" disabled={disabled} onClick={onClose}>取消</button>
         <button type="button" className="btn btn-primary" disabled={!selected || isInstalled(selected) || disabled || loading} onClick={() => onDownload(selected)}><IconDownload size={14} />{selected && isInstalled(selected) ? '已安装' : '下载版本'}</button>
       </div></div>

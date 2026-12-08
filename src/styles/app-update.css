@@ -9,11 +9,13 @@
 .app-update-text-button { flex-shrink: 0; padding: 6px 4px; color: var(--accent-text); font-size: var(--type-control); }
 .app-update-close { flex-shrink: 0; }
 .app-update-status {
-  display: grid; gap: 7px; padding: 8px 10px; margin: 0 12px 8px;
+  display: grid; gap: 6px; padding: 8px 10px; margin: 0 0 8px; min-width: 0;
   text-align: left; border-radius: var(--radius-control); color: var(--accent-text);
   background: var(--accent-soft); font-size: var(--type-meta);
 }
-.app-update-status-label { display: flex; align-items: center; gap: 6px; }
+.app-update-status-label { display: flex; align-items: center; gap: 6px; min-width: 0; line-height: 1.3; }
+.app-update-status-label > svg, .app-update-status-label > .app-update-number, .app-update-dot { flex: none; }
+.app-update-status-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-update-number { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .app-update-status-label .app-update-number { margin-left: auto; }
 .app-update-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
@@ -62,7 +64,7 @@
 .app-update-download[data-phase='ready'] .app-update-download-top { color: var(--success); }
 .app-update-dialog-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; padding: 14px 20px; border-top: 1px solid var(--border); }
 .app-update-dialog-footer > span { color: var(--text-muted); font-size: var(--type-meta); }
-.app-update-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.app-update-actions { flex-shrink: 0; }
 .app-update-status.is-mobile { margin: 0; padding: 0 10px; min-height: 44px; font-size: var(--type-meta); flex-shrink: 0; }
 .app-update-dialog.is-mobile .app-update-dialog-head { padding-top: 8px; padding-bottom: 6px; }
 .app-update-dialog.is-mobile .app-update-close { width: 44px; height: 44px; }

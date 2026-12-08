@@ -6,6 +6,8 @@ export interface AppUpdateProgress {
   phase: 'downloading' | 'verifying';
   received: number;
   total: number | null;
+  /** 本次任务实际传输字节，续传缓存不计入速度。 */
+  transferred?: number;
 }
 
 export interface UpdateProgress extends AppUpdateProgress {
@@ -24,6 +26,7 @@ export function isUpdateProgress(value: unknown): value is AppUpdateProgress {
   return typeof progress.downloadId === 'string'
     && (progress.phase === 'downloading' || progress.phase === 'verifying')
     && typeof progress.received === 'number' && Number.isFinite(progress.received) && progress.received >= 0
+    && (progress.transferred === undefined || (typeof progress.transferred === 'number' && Number.isFinite(progress.transferred) && progress.transferred >= 0))
     && (progress.total === null || (typeof progress.total === 'number' && Number.isFinite(progress.total) && progress.total >= progress.received));
 }
 

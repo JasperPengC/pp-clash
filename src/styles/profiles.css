@@ -93,7 +93,7 @@
 .sub-page-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--text-secondary); }
 .sub-page-empty h2 { margin: 0; font-size: var(--type-section); color: var(--text-primary); }
 .sub-page-empty p { margin: 0; font-size: var(--type-control); }
-.modal-card:has(.subscription-import) { width: min(520px, calc(100vw - 48px)); overflow-y: auto; padding: 24px; background: var(--surface); }
+.modal-card:has(.subscription-import) { width: min(520px, calc(100vw - 48px)); overflow-y: auto; padding: var(--dialog-inset); background: var(--surface); }
 .subscription-import { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .subscription-import .import-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .subscription-import .import-head h2 { margin: 0; font-size: var(--type-section); }
@@ -112,7 +112,7 @@
   .profiles-page .sub-hero .sub-meta { max-width: none; }
 }
 
-.modal-card:has(.profile-editor-dialog) { width: min(540px, calc(100vw - 48px)); overflow-y: auto; padding: 24px; }
+.modal-card:has(.profile-editor-dialog) { width: min(540px, calc(100vw - 48px)); overflow-y: auto; padding: var(--dialog-inset); }
 .profile-editor-dialog .sub-editor { gap: 20px; }
 .profile-editor-dialog .sub-editor-heading { flex-wrap: nowrap; align-items: flex-start; gap: 12px; }
 .profile-editor-dialog .sub-editor-title { flex: 1; min-width: 0; }
@@ -120,15 +120,15 @@
 .profile-editor-dialog .sub-editor-title > span { display: block; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); font-size: var(--type-meta); }
 .profile-editor-dialog .icon-btn { flex: none; width: var(--control-height); height: var(--control-height); min-height: var(--control-height); border-radius: 50%; box-shadow: none; }
 .profile-editor-dialog .sub-editor-heading > button { background: var(--surface-2); }
-.profile-editor-dialog .sub-editor-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 16px; border-top: 1px solid var(--border-soft); }
+.profile-editor-dialog .sub-editor-footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap:wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border-soft); }
 .profile-editor-dialog .sub-editor-tools { display: flex; gap: 4px; }
 .profile-editor-dialog .btn-ghost { box-shadow: none; }
 .profile-editor-dialog .sub-editor-saved { color: var(--success); }
 .profile-editor-dialog .danger { color: var(--danger); }
 .profile-editor-dialog .confirming { background: color-mix(in srgb, var(--danger) 14%, transparent); }
-.profile-delete-dialog { display: grid; gap: 22px; width: min(400px, calc(100vw - 72px)); }
+.modal-card.profile-delete-card { width:420px; }
+.profile-delete-dialog { display: grid; gap: 22px; width:100%; min-width:0; }
 .profile-delete-copy { display: grid; gap: 8px; }
 .profile-delete-copy h2 { margin: 0; font-size: var(--type-section); font-weight: var(--weight-semibold); }
 .profile-delete-copy p { margin: 0; color: var(--text-secondary); font-size: var(--type-control); line-height: var(--leading-body); overflow-wrap: anywhere; }
-.profile-delete-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .profile-delete-actions .btn-danger { background: color-mix(in srgb, var(--danger) 14%, var(--surface)); color: var(--danger); }

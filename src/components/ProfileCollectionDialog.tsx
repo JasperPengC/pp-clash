@@ -47,7 +47,7 @@ export function ProfileCollectionDialog({ profile, onClose }: { profile?: Profil
       <p>由本机 Sub-Store 生成。刷新组合会重新读取来源，原订阅保持不变。</p>
       {readonly && <p>切换到其他订阅后可编辑这个组合。</p>}
       {error && <p role="alert">{error}</p>}
-      <footer><button className="btn btn-primary" disabled={disabled || !name.trim() || selected.length < 2}>{saving ? '正在生成…' : profile ? '保存组合' : '创建组合'}</button></footer>
+      <footer className="dialog-actions"><button className="btn btn-primary" disabled={disabled || !name.trim() || selected.length < 2}>{saving ? '正在生成…' : profile ? '保存组合' : '创建组合'}</button></footer>
     </form>
   </Dialog>;
 }

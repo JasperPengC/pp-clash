@@ -182,3 +182,45 @@ it('系统代理连接入口也拒绝新输入校验失败后的旧缓存', asyn
   expect(api.startKernel).not.toHaveBeenCalled();
   expect(api.setSystemProxy).not.toHaveBeenCalled();
 });
+
+it.each(['system', 'tun'])('%s连接中切换订阅只使用目标订阅的节点记忆', async capture => {
+  const source = (id: string, nodes: string[]) => ({ id, name: id, url: '', updatedAt: 0, userinfo: null,
+    updateIntervalHours: null, raw: JSON.stringify({
+      proxies: nodes.map(name => ({ name, type: 'socks5', server: '127.0.0.1', port: 1080 })),
+      'proxy-groups': [{ name: 'Main', type: 'select', proxies: nodes }], rules: ['MATCH,Main'],
+    }) });
+  const restart = vi.fn(async () => true);
+  useApp.setState(s => ({ kernelPhase: 'running', tunEnabled: capture === 'tun', sysProxyEnabled: capture === 'system',
+    activeId: 'old', profiles: [source('old', ['A']), source('next', ['A', 'B'])],
+    groups: [{ name: 'Main', type: 'Selector', now: 'A', nodes: [] }],
+    selectedNodes: { next: { Main: 'B' } }, restartKernel: restart,
+    settings: { ...s.settings, overrides: [{ id: 'current', enabled: true, name: 'current', mode: 'yaml',
+      text: 'rules: ["DOMAIN,override.test,{{CURRENT_NODE}}"]' }] } }));
+  await useApp.getState().activate('next');
+  expect(useApp.getState().activeId).toBe('next');
+  expect(disk.rules).toContain('DOMAIN,override.test,B');
+  expect(restart).toHaveBeenCalledOnce();
+});
+
+it('切换订阅校验期间的分组轮询不能把旧内核节点写入新订阅', async () => {
+  vi.mocked(api.mihomo).mockResolvedValue({ proxies: {
+    Main: { type: 'Selector', now: 'A', all: ['A'] }, A: { type: 'Socks5' },
+  } });
+  let finish!: () => void;
+  vi.mocked(api.validateConfig).mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve; }));
+  const initial = useApp.getInitialState();
+  useApp.setState(s => ({ kernelPhase: 'running', activeId: 'old', refreshGroups: initial.refreshGroups,
+    profiles: ['old', 'next'].map(id => ({ ...s.profiles[0], id, raw: JSON.stringify({
+      proxies: ['A', 'B'].map(name => ({ name, type: 'socks5', server: '127.0.0.1', port: 1080 })),
+      'proxy-groups': [{ name: 'Main', type: 'select', proxies: ['A', 'B'] }], rules: ['MATCH,Main'],
+    }) })), selectedNodes: { next: { Main: 'B' } }, restartKernel: vi.fn(async () => true),
+    settings: { ...s.settings, overrides: [{ id: 'current', enabled: true, name: 'current', mode: 'yaml',
+      text: 'rules: ["DOMAIN,override.test,{{CURRENT_NODE}}"]' }] } }));
+  const activating = useApp.getState().activate('next');
+  await vi.waitFor(() => expect(finish).toBeTypeOf('function'));
+  await useApp.getState().refreshGroups();
+  finish();
+  await activating;
+  expect(useApp.getState().activeId).toBe('next');
+  expect(disk.rules).toContain('DOMAIN,override.test,B');
+});

@@ -70,6 +70,25 @@ it('下载失败保留可重试的错误，清除安装文件并释放监听', a
   expect(dispose).toHaveBeenCalledTimes(1);
 });
 
+it('续传速度只计算本次传输字节，分片回退可以重置文件进度', async () => {
+  const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
+  try {
+    const job = download();
+    await vi.waitFor(() => expect(api.downloadAppUpdate).toHaveBeenCalled());
+    const downloadId = vi.mocked(api.downloadAppUpdate).mock.calls[0][2];
+    progress({ payload: { downloadId, phase: 'downloading', received: 600, total: 1000, transferred: 0 } });
+    expect(useApp.getState().updateProgress?.bytesPerSecond).toBe(0);
+    now.mockReturnValue(2000);
+    progress({ payload: { downloadId, phase: 'downloading', received: 700, total: 1000, transferred: 100 } });
+    expect(useApp.getState().updateProgress).toMatchObject({ received: 700, bytesPerSecond: 100, remainingSeconds: 3 });
+    progress({ payload: { downloadId, phase: 'downloading', received: 0, total: 1000, transferred: 101 } });
+    expect(useApp.getState().updateProgress?.received).toBe(0);
+    progress({ payload: { downloadId, phase: 'downloading', received: 700, total: 1000, transferred: 100 } });
+    expect(useApp.getState().updateProgress?.received).toBe(0);
+    job.finish(); await job.pending;
+  } finally { now.mockRestore(); }
+});
+
 it('安装失败保留已校验文件，可重试安装而不重复下载', async () => {
   vi.mocked(api.downloadAppUpdate).mockResolvedValue('/cache/updates/update.dmg');
   vi.mocked(api.openDownloadedUpdate).mockRejectedValueOnce(new Error('权限不足')).mockResolvedValueOnce(undefined);

@@ -35,7 +35,7 @@ export function UpdateStatusButton({ mobile = false }: { mobile?: boolean }) {
     : phase === 'verifying' ? '校验中' : phase === 'checking' ? '检查中' : phase === 'failed' ? '未完成' : '更新';
   return <button type="button" className={`app-update-status${mobile ? ' is-mobile' : ''}`}
     data-phase={phase} aria-label={`${label}${percent === null ? '' : `，${percent}%`}，查看更新`} onClick={show}>
-    <span className="app-update-status-label"><IconDownload size={14} /><span>{mobile ? mobileLabel : label}</span>
+    <span className="app-update-status-label"><IconDownload size={14} /><span className="app-update-status-text">{mobile ? mobileLabel : phase === 'downloading' ? '下载更新' : label}</span>
       {percent !== null && <span className="app-update-number">{percent}%</span>}
       {phase === 'available' && <i className="app-update-dot" aria-hidden="true" />}
     </span>
@@ -71,7 +71,7 @@ function DownloadStatus() {
   const hash = /^[a-f\d]{64}$/i.test(info?.sha256 ?? '');
   const active = phase === 'downloading' || phase === 'verifying';
   const Icon = phase === 'failed' ? IconAlert : phase === 'ready' || phase === 'installer-opened' ? IconCheck : phase === 'checking' ? IconRefresh : IconDownload;
-  let detail = hash ? '下载后将校验安装包，确认完整再安装。' : '发布包缺少有效的校验信息，请前往发布页查看。';
+  let detail = hash ? '支持断点续传，下载后校验安装包完整性。' : '发布包缺少有效的校验信息，请前往发布页查看。';
   if (phase === 'downloading') {
     const bytes = progress ? formatBytes(progress.received) : '0 B';
     const size = progress?.total ? ` / ${formatBytes(progress.total)}` : '';
@@ -129,7 +129,7 @@ export function AppUpdateDialog({ mobile = false }: { mobile?: boolean }) {
     </DialogBody>
     <div className="app-update-download-wrap"><DownloadStatus /></div>
     <footer className="app-update-dialog-footer"><span>{phase === 'downloading' ? '收起后继续下载' : phase === 'verifying' ? '收起后继续校验' : installAction ? '建议先保存当前工作' : '由你确认安装'}</span>
-      <div className="app-update-actions"><button type="button" className="btn" onClick={dismiss}>{busy ? '收起窗口' : installAction ? '稍后安装' : '稍后再说'}</button>
+      <div className="app-update-actions dialog-actions"><button type="button" className="btn" onClick={dismiss}>{busy ? '收起窗口' : installAction ? '稍后安装' : '稍后再说'}</button>
         <button type="button" className="btn btn-primary" disabled={busy || (!!info && !hash && !installAction)}
           onClick={() => void (installAction ? install() : info ? download() : check(false))}>
           {installAction ? <IconCheck size={14} /> : <IconDownload size={14} />}{label}</button></div></footer>
