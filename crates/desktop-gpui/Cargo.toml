@@ -1,0 +1,23 @@
+[package]
+name = "ppclash-desktop"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.100"
+description = "Native desktop shell for PP Clash built with GPUI Kit"
+license = "AGPL-3.0-only"
+
+[dependencies]
+serde_json = "1"
+async-channel = "2"
+gpui-kit = "1.0.0"
+ppclash-core = { path = "../app-core" }
+
+[[bin]]
+name = "ppclash-desktop"
+path = "src/main.rs"
+
+[profile.dev]
+debug = 0
+
+[features]
+visual-test = ["gpui-kit/test-support"]
