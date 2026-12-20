@@ -3021,6 +3021,7 @@ dependencies = [
  "objc2-app-kit",
  "objc2-foundation",
  "percent-encoding",
+ "ppclash-core",
  "quick-xml",
  "regex",
  "reqwest 0.12.28",
@@ -3038,6 +3039,14 @@ dependencies = [
  "windows-sys 0.61.2",
  "zeroize",
  "zip",
+]
+
+[[package]]
+name = "ppclash-core"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

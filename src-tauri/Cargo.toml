@@ -31,6 +31,7 @@ regex = "1"
 flate2 = "1"
 tempfile = "3"
 percent-encoding = "2"
+ppclash-core = { path = "../crates/app-core" }
 
 [profile.release]
 codegen-units = 1
