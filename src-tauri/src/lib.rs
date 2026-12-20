@@ -43,6 +43,14 @@ use android::kernel;
 #[cfg(desktop)]
 mod diagnostics;
 #[cfg(desktop)]
+mod desktop;
+#[cfg(desktop)]
+mod desktop_latency;
+#[cfg(desktop)]
+mod desktop_monitor;
+#[cfg(all(desktop, debug_assertions))]
+pub mod desktop_smoke;
+#[cfg(desktop)]
 mod icons;
 #[cfg(desktop)]
 mod kernel;
@@ -89,7 +97,23 @@ fn disable_automatic_termination() {}
 
 /// 把主窗口叫到前台。托盘点击和菜单项都走这里。
 #[cfg(desktop)]
+#[cfg(any(target_os = "linux",target_os = "macos"))]
 pub fn focus_main(app: &tauri::AppHandle) {
+    focus_page(app, None);
+}
+
+#[cfg(desktop)]
+pub fn focus_page(app: &tauri::AppHandle, page: Option<&str>) {
+    HIDDEN_TO_TRAY.store(false, Ordering::Relaxed);
+    #[cfg(target_os = "macos")]
+    let _ = app.set_activation_policy(ActivationPolicy::Regular);
+    if desktop::focus(app, page) {return;}
+    focus_editor(app);
+    if let Some(page) = page {let _ = app.emit_to("main", "tray://navigate", page);}
+}
+
+#[cfg(desktop)]
+fn focus_editor(app: &tauri::AppHandle) {
     // 从托盘/面板唤回主窗口时恢复 Dock 图标
     HIDDEN_TO_TRAY.store(false, Ordering::Relaxed);
     #[cfg(target_os = "macos")]
@@ -110,12 +134,22 @@ pub fn is_elevated() -> bool {
 
 #[cfg(desktop)]
 pub fn run() {
+    let mut context = tauri::generate_context!();
+    if desktop::enabled() {
+        for window in &mut context.config_mut().app.windows {
+            if window.label == "main" {window.visible = false;}
+        }
+    }
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(KernelState::default())
         .manage(AppFlags::default())
+        .manage(desktop::Bridge::default())
         .invoke_handler(tauri::generate_handler![
             main_window_visible,
+            desktop::native_ready,
+            desktop::show_advanced,
+            desktop::native_event,
             resources::reinstall_bundled_resources,
             resources::list_kernel_versions,
             resources::list_resource_files,
@@ -209,9 +243,17 @@ pub fn run() {
                 tokio::time::sleep(Duration::from_millis(1200)).await;
                 watchdog::start(&watchdog_handle);
             });
-            // 兜底：无论窗口配置怎么变，启动后都把主窗口显示出来并置前
+            // 原生启动异常时，仍可通过兼容窗口管理应用。
+            let native = desktop::enabled();
+            if native {
+                let handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    tokio::time::sleep(Duration::from_secs(12)).await;
+                    desktop::startup_timeout(&handle);
+                });
+            }
             if let Some(w) = app.get_webview_window("main") {
-                let _ = w.show();
+                if !native {let _ = w.show();}
                 #[cfg(target_os = "windows")]
                 {
                     let _ = w.set_decorations(false);
@@ -220,7 +262,7 @@ pub fn run() {
                         platform::remove_native_caption(hwnd.0 as isize);
                     }
                 }
-                let _ = w.set_focus();
+                if !native {let _ = w.set_focus();}
             }
 
             // show() 之后 Windows 11 可能会重新补上阴影/边框，延迟再压一次。
@@ -289,6 +331,8 @@ pub fn run() {
             tauri::async_runtime::spawn(async move {
                 loop {
                     tokio::time::sleep(Duration::from_secs(1)).await;
+                    let (up, down) = traffic::rates();
+                    let _ = tick_handle.state::<desktop::Bridge>().send(ppclash_core::AppEvent::Rates { up, down });
                     let _ = tray::tick(&tick_handle).await;
                 }
             });
@@ -320,6 +364,12 @@ pub fn run() {
                 return;
             }
             if let WindowEvent::CloseRequested { api, .. } = event {
+                if window.state::<desktop::Bridge>().connected() {
+                    api.prevent_close();
+                    let _ = window.hide();
+                    let _ = window.emit("window://visible", false);
+                    return;
+                }
                 // 关窗行为跟随设置：最小化到托盘（默认）或真正退出
                 let to_tray = *window
                     .state::<AppFlags>()
@@ -345,7 +395,7 @@ pub fn run() {
                 }
             }
         })
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("error while building tauri application");
 
     app.run(|app_handle, event| {
@@ -354,6 +404,7 @@ pub fn run() {
             focus_main(app_handle);
         }
         if let tauri::RunEvent::Exit = event {
+            let _ = app_handle.state::<desktop::Bridge>().send(ppclash_core::AppEvent::Shutdown);
             webdav_commands::shutdown_scheduler();
             sub_store_commands::shutdown();
         }

@@ -34,7 +34,9 @@ if (isTrayPanel) {
   document.documentElement.classList.add('tray-panel-window');
 }
 
-const WindowView = isTrayPanel
+const WindowView = import.meta.env.VITE_DESKTOP_SMOKE === '1' && '__PP_DESKTOP_SMOKE__' in window
+  ? asyncView(() => import('./dev/desktop-smoke'))
+  : isTrayPanel
   ? asyncView(() => import('./components/TrayPanel').then(module => ({ default: module.TrayPanel })))
   : isAndroid
     ? asyncView(() => import('./bootstrap/android-window'))

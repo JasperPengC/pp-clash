@@ -180,46 +180,7 @@ pub fn toggle_panel(app: &AppHandle, rect: tauri::Rect) {
     let _ = panel.set_focus();
 }
 
-#[derive(Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TrayNode {
-    pub name: String,
-    pub delay: Option<u32>,
-    pub selected: bool,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TrayGroup {
-    pub name: String,
-    #[serde(rename = "type")]
-    pub kind: String,
-    pub now: Option<String>,
-    pub manual: bool,
-    pub total: usize,
-    pub nodes: Vec<TrayNode>,
-}
-
-#[derive(Clone, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct TrayProfile {
-    pub id: String,
-    pub name: String,
-    #[serde(default)]
-    pub userinfo: Option<TrayQuota>,
-    #[serde(default)]
-    pub updated_at: Option<f64>,
-    #[serde(default)]
-    pub source_type: Option<String>,
-}
-
-#[derive(Clone, Deserialize, Serialize)]
-pub struct TrayQuota {
-    pub upload: f64,
-    pub download: f64,
-    pub total: f64,
-    pub expire: f64,
-}
+use ppclash_core::{group_summaries, Group as TrayGroup, Node as TrayNode, Profile as TrayProfile};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -253,67 +214,6 @@ async fn fetch_groups(port: u16, secret: &str, order: &[String]) -> Result<Vec<T
         return Err("策略响应缺少节点列表".to_string());
     }
     Ok(group_summaries(&v, order))
-}
-
-fn group_latency_target(group: &str) -> &'static str {
-    // 与前端 isStableEgressName 一致，只给 GitHub/开发分组使用独立目标。
-    let lower = group.to_lowercase();
-    if lower.match_indices("git").any(|(index, _)| lower[index + 3..].trim_start().starts_with("hub"))
-        || ["代码", "开发", "程序", "固定出口"].iter().any(|name| group.contains(name))
-    {
-        "https://github.com/robots.txt"
-    } else {
-        "https://www.google.com/generate_204"
-    }
-}
-
-fn target_latency(proxy: &Value, target: &str) -> Option<u32> {
-    // 通用 history 不含目标来源，不能用于当前分组的延迟。
-    let state = proxy.get("extra")?.get(target)?;
-    if state.get("Alive").and_then(Value::as_bool) == Some(false)
-        || state.get("alive").and_then(Value::as_bool) == Some(false)
-    {
-        return None;
-    }
-    let delay = state.get("History").or_else(|| state.get("history"))?
-        .as_array()?.last()?.get("delay")?.as_u64()?;
-    u32::try_from(delay).ok().filter(|delay| *delay > 0)
-}
-
-fn group_summaries(v: &Value, order: &[String]) -> Vec<TrayGroup> {
-    let Some(proxies) = v.get("proxies").and_then(Value::as_object) else { return Vec::new() };
-    let mut groups: Vec<TrayGroup> = proxies.iter().filter_map(|(name, info)| {
-        let kind = info.get("type").and_then(Value::as_str).unwrap_or("");
-        // 未知类型只要具有 all，也保留为只读策略，不能猜测选择语义。
-        if !matches!(kind, "Selector" | "URLTest" | "Fallback" | "LoadBalance" | "Relay")
-            && !info.get("all").is_some_and(Value::is_array) { return None; }
-        let mut seen = std::collections::HashSet::new();
-        let all: Vec<&str> = info.get("all").and_then(Value::as_array).into_iter().flatten()
-            .filter_map(Value::as_str).filter(|name| !name.is_empty() && seen.insert(*name)).collect();
-        let now = if matches!(kind, "Selector" | "URLTest" | "Fallback") {
-            info.get("now").and_then(Value::as_str).filter(|name| all.contains(name))
-        } else { None };
-        // 保留全部候选与原顺序；面板负责虚拟渲染，不在数据层截断。
-        let target = group_latency_target(name);
-        Some(TrayGroup {
-            name: name.clone(), kind: kind.to_string(), now: now.map(String::from),
-            manual: kind == "Selector", total: all.len(),
-            nodes: all.iter().copied().map(|candidate| TrayNode {
-                name: candidate.to_string(), selected: now == Some(candidate),
-                delay: proxies.get(candidate).and_then(|node| target_latency(node, target)),
-            }).collect(),
-        })
-    }).collect();
-    let positions: std::collections::HashMap<&str, usize> = order.iter().enumerate()
-        .map(|(index, name)| (name.as_str(), index)).collect();
-    // /proxies 的对象没有订阅原序。未同步到的额外组稳定按名字尾附，GLOBAL最后。
-    groups.sort_by(|a, b| {
-        positions.get(a.name.as_str()).copied().unwrap_or(usize::MAX)
-            .cmp(&positions.get(b.name.as_str()).copied().unwrap_or(usize::MAX))
-            .then_with(|| (a.name == "GLOBAL").cmp(&(b.name == "GLOBAL")))
-            .then_with(|| a.name.cmp(&b.name))
-    });
-    groups
 }
 
 fn node_action(value: &Value) -> Result<Value, String> {
@@ -746,8 +646,7 @@ pub async fn tray_action(
             let _ = app.emit("tray://panel-node", node_action(value)?);
         }
         "open" => {
-            crate::focus_main(&app);
-            let _ = app.emit("tray://navigate", value.as_ref().and_then(Value::as_str).unwrap_or("overview"));
+            crate::focus_page(&app, value.as_ref().and_then(Value::as_str));
             hide_panel(&app);
         }
         _ => {}

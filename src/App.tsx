@@ -97,6 +97,9 @@ function WorkspaceToolbar({ onSettings, settingsActive }: { onSettings: () => vo
 
 export default function App() {
   const windowVisible = useWindowVisible();
+  // Keep drafts mounted once the compatibility editor is opened.
+  const [editorOpened, setEditorOpened] = useState(() => !isTauri || !document.hidden);
+  useEffect(() => { if (windowVisible) setEditorOpened(true); }, [windowVisible]);
   useBackgroundHealth();
   const [page, setPage] = useState<PageKey>(initialPage);
   const toast = useApp((s) => s.toast);
@@ -169,6 +172,7 @@ export default function App() {
         void useApp.getState().selectNode(e.payload.group, e.payload.node);
       }),
       listen<string>('tray://navigate', (e) => {
+        if (e.payload === 'update') { useApp.getState().showUpdate(); return; }
         const target = e.payload as PageKey;
         if (PAGE_KEYS.includes(target)) setPage(target);
       }),
@@ -247,6 +251,8 @@ export default function App() {
     const t = setTimeout(clearToast, TOAST_TTL);
     return () => clearTimeout(t);
   }, [toast?.id, toast, clearToast]);
+
+  if (!editorOpened) return null;
 
   return (
     <div className={`window-shell${isWindows ? ' is-windows' : isLinux ? ' is-linux' : ''}${isTauri ? ' is-native' : ''}`} data-window-visible={windowVisible}

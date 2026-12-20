@@ -129,8 +129,9 @@ fn ensure_elevated() -> bool {
         return true;
     };
     let ps = format!(
-        "Start-Process -FilePath '{}' -Verb RunAs",
-        exe.display()
+        "Start-Process -FilePath '{}' -Verb RunAs {}",
+        exe.display().to_string().replace("'", "''"),
+        if std::env::args_os().any(|a| a == "--classic") { "-ArgumentList '--classic'" } else { "" }
     );
     let status = std::process::Command::new("powershell")
         .args([
@@ -167,6 +168,10 @@ fn bootstrap_log(message: &str) {
 }
 
 fn main() {
+    #[cfg(all(desktop,debug_assertions))]
+    if std::env::args().nth(1).as_deref() == Some("--desktop-smoke") {
+        return ppclash_lib::desktop_smoke::run(std::env::args().nth(2).unwrap().parse().unwrap());
+    }
     #[cfg(target_os = "windows")]
     {
         bootstrap_log(&format!(
