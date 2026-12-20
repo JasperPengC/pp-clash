@@ -59,7 +59,7 @@ fs.copyFileSync(path.join(backend, 'dist/runtime-manifest.json'), manifest);
 const provenance = {
   ...lock,
   source,
-  patch: path.relative(root, patch),
+  patch: path.relative(root, patch).split(path.sep).join('/'),
   patchSha256: sha256(patch),
   adaptedLockSha256: sha256(path.join(backend, 'pnpm-lock.yaml')),
   actualBuildNode: process.version,
