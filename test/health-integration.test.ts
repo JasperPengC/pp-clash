@@ -298,6 +298,8 @@ it('重启在停机之前准备并校验配置，停机后不再次生成', asyn
   vi.mocked(api.commitConfig).mockResolvedValue('/isolated/validated.yaml');
   vi.mocked(api.startKernel).mockResolvedValue({ running: true, pid: 123 });
   const pending = useApp.getState().restartKernel(true);
+  // 配置生成器按需加载，停机完成后才开始计算重启等待时间。
+  await vi.waitFor(() => expect(useApp.getState().kernelPhase).toBe('stopped'));
   await vi.advanceTimersByTimeAsync(500);
   expect(await pending).toBe(true);
   expect(generated).toHaveBeenCalledTimes(1);
