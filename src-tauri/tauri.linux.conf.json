@@ -23,6 +23,7 @@
         "depends": [
           "libwebkit2gtk-4.1-0",
           "libayatana-appindicator3-1",
+          "libxkbcommon-x11-0",
           "libcap2-bin",
           "policykit-1"
         ]
@@ -31,6 +32,7 @@
         "depends": [
           "webkit2gtk4.1",
           "libayatana-appindicator-gtk3",
+          "libxkbcommon-x11",
           "libcap",
           "polkit"
         ]

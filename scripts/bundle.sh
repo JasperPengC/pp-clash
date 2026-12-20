@@ -34,6 +34,7 @@ BIN="src-tauri/target/release/ppclash"
 
 if [ "${PPCLASH_COMPILE_ONLY:-0}" = "1" ] && [ "${UNIVERSAL:-0}" = "1" ]; then
   for target in x86_64-apple-darwin aarch64-apple-darwin; do
+    node scripts/desktop.mjs build --target "$target" --release
     cargo build --locked --release --target "$target" --manifest-path src-tauri/Cargo.toml
   done
   echo "▸ 双架构编译检查完成（无 .app / DMG 产物）"
@@ -46,6 +47,7 @@ else
   MACOS_TARGET=aarch64-apple-darwin
 fi
 echo "▸ 编译 Rust (release, $MACOS_TARGET)"
+node scripts/desktop.mjs build --target "$MACOS_TARGET" --release
 cargo build --locked --release --target "$MACOS_TARGET" --manifest-path src-tauri/Cargo.toml
 BIN="src-tauri/target/$MACOS_TARGET/release/ppclash"
 if [ "${PPCLASH_COMPILE_ONLY:-0}" = "1" ]; then
@@ -60,6 +62,7 @@ APP="$BUNDLE_STAGE/PP Clash.app"
 echo "▸ 组装 $FINAL_APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/ppclash"
+cp "$(dirname "$BIN")/ppclash-desktop" "$APP/Contents/MacOS/ppclash-desktop"
 
 cp src-tauri/icons/icon.icns "$APP/Contents/Resources/icon.icns"
 mkdir -p "$APP/Contents/Resources/resources"

@@ -11,8 +11,11 @@
     "check:icons": "node scripts/make-platform-icons.mjs --check",
     "preview": "vite preview",
     "tauri": "tauri",
-    "app": "tauri dev",
-    "bundle": "tauri build",
+    "app": "node scripts/desktop.mjs dev",
+    "desktop:build": "node scripts/desktop.mjs build",
+    "desktop:test": "node scripts/desktop.mjs test",
+    "desktop:smoke": "node scripts/desktop.mjs smoke",
+    "bundle": "node scripts/desktop.mjs bundle",
     "test": "vitest run",
     "test:watch": "vitest",
     "check:architecture": "node scripts/check-architecture.mjs"

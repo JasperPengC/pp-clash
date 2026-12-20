@@ -78,7 +78,9 @@ check_rust() {
     log "前端 dist 不存在，先构建"
     npm run build
   fi
-  log "Rust 测试"
+  log "Rust 核心与 GPUI 桌面测试"
+  npm run desktop:test
+  log "Rust 宿主测试"
   cargo test --locked --manifest-path src-tauri/Cargo.toml -- --skip kernel::tests::reclaim_kills_user_listener
 }
 
@@ -154,7 +156,7 @@ build_windows() {
   install
   ensure_kernel_placeholder
   log "Windows NSIS 编译检查（非发布包）"
-  npm run tauri -- build --no-bundle --target "${RELEASE_TARGET:-x86_64-pc-windows-msvc}"
+  npm run bundle -- --no-bundle --target "${RELEASE_TARGET:-x86_64-pc-windows-msvc}"
 }
 
 normalize_installer() {
@@ -195,7 +197,7 @@ build_windows_release() {
   validate_release_service windows "$RESOURCE_ARCH"
   install
   log "Windows $RESOURCE_ARCH NSIS（内置同架构内核）"
-  npm run tauri -- build --target "$target" --bundles nsis
+  npm run bundle -- --target "$target" --bundles nsis
   RELEASE_TARGET="$target" normalize_windows_installer
 }
 
@@ -211,7 +213,7 @@ build_linux_release() {
   local real_patchelf
   real_patchelf="$(command -v patchelf)"
   PPCLASH_REAL_PATCHELF="$real_patchelf" PATCHELF="$ROOT/scripts/linux-runtime-patchelf.sh" NO_STRIP=1 \
-    npm run tauri -- build --target "$target" --bundles deb,rpm,appimage
+    npm run bundle -- --target "$target" --bundles deb,rpm,appimage
   local version dir ext dest
   version="$(node -p "require('./package.json').version")"
   for ext in deb rpm AppImage; do

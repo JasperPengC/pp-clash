@@ -213,6 +213,7 @@ cargo() {
   for target in release x86_64-apple-darwin/release aarch64-apple-darwin/release; do
     mkdir -p "src-tauri/target/$target"
     printf 'fixture executable' > "src-tauri/target/$target/ppclash"
+    printf 'fixture native window' > "src-tauri/target/$target/ppclash-desktop"
   done
   if [ "$BUNDLE_TAMPER_ZIP" = 1 ]; then printf 'corrupt fixture' > src-tauri/resources/kernel.zip; fi
   if [ "$BUNDLE_TAMPER_SUB_STORE" = 1 ]; then printf 'corrupt node' > src-tauri/resources/sub-store/darwin-x64/node; fi

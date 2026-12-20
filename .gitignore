@@ -125,3 +125,5 @@ playwright-report/
 /src-tauri/icons/icon_cat_gen.png
 /src-tauri/icons/icon_cat_raw.png
 /src-tauri/icons/mascot.png
+
+/src-tauri/binaries/ppclash-desktop-*
