@@ -174,6 +174,19 @@ it('更新失败时主卡继续显示旧节点、时间与配额，失败原因�
   expect(card('one').textContent).toContain('2 个节点');
   expect(card('one').textContent).toContain('已保留最后成功');
   expect(card('one').textContent).toContain('剩余');
+  expect(card('one').querySelector('.sub-update-error')?.getAttribute('title')).toBe('下载失败，已保留最后成功的订阅');
+});
+
+it('长错误复用更新时间位置，可点开全文且不替换操作按钮', async () => {
+  const error = '请求失败'.repeat(2000);
+  const refreshButton = button('更新订阅 Backup');
+  await act(async () => useApp.setState({ profileRefreshErrors: { two: error } }));
+  expect(card('two').querySelector('.sub-card-updated .sub-update-error')).toBeTruthy();
+  await click('查看更新失败详情 Backup');
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain(error);
+  await click('关闭详情');
+  expect(button('更新订阅 Backup')).toBe(refreshButton);
+  expect(refreshButton.disabled).toBe(false);
 });
 
 it('单个订阅更新只禁用自身，其他订阅仍可发起更新', async () => {

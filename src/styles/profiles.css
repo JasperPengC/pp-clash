@@ -72,10 +72,19 @@
 .profiles-page .sub-move-up { transform: rotate(-90deg); }
 .profiles-page .sub-move-down { transform: rotate(90deg); }
 .profiles-page .sub-delete-warning { width: 100%; color: var(--danger); font-size: var(--type-meta); }
-.profiles-page .sub-update-error { display: flex; align-items: flex-start; gap: 7px; color: var(--danger); font-size: var(--type-meta); line-height: var(--leading-body); overflow-wrap: anywhere; }
-.profiles-page .sub-update-error svg { flex: none; margin-top: 2px; }
+.profiles-page .sub-update-error { display: flex; align-items: center; gap: 5px; min-width: 0; height: 26px; padding: 0; border: none; background: transparent; color: var(--danger); font: inherit; cursor: pointer; }
+.profiles-page .sub-update-error svg { flex: none; }
+.profiles-page .sub-update-error span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.profiles-page .sub-update-error:hover span { text-decoration: underline; }
+.sub-error-detail { overflow-wrap: anywhere; white-space: pre-wrap; user-select: text; }
 .profiles-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; padding: 0 2px; color: var(--text-secondary); font-size: var(--type-meta); font-variant-numeric: tabular-nums; }
 .profiles-stats strong { color: var(--text-primary); font-weight: var(--weight-medium); }
+
+@media (max-height: 540px) {
+  .page-scroll.profiles-scroll:has(.sub-list) { display: block; overflow-y: auto; }
+  .profiles-scroll > .profiles-page:has(.sub-list) { overflow: visible; height: auto; }
+  .profiles-page > .sub-list:has(.sub-card-flow) { flex: none; }
+}
 
 /* 页面框架固定，仅备用订阅网格滚动。 */
 .page-scroll.profiles-scroll { display: flex; overflow: hidden; padding-bottom: 12px; }

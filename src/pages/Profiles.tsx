@@ -1,6 +1,6 @@
 import { PageHeader } from '../components/PageHeader';
 import { ProfileCollectionDialog } from '../components/ProfileCollectionDialog';
-import { Dialog } from '../components/Dialog';
+import { Dialog, DialogBody } from '../components/Dialog';
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { MiniSwitch, Select } from '../components/ui';
 import { IconSliders, IconAlert, IconCheck, IconChevronRight, IconEdit, IconFolder, IconPlus, IconProfiles, IconRefresh, IconSort, IconTrash, IconX } from '../components/icons';
@@ -156,6 +156,8 @@ function ProfileCard({ profile, active, busy, nodeCount, refreshing, refreshErro
   onEdit: () => void; onClose: () => void; dragging: boolean; dropTarget: boolean;
   onDragHandle: (e: ReactPointerEvent<HTMLSpanElement>) => void;
 }) {
+  const [showError, setShowError] = useState(false);
+  const errorTitle = useId();
   const editButton = useRef<HTMLButtonElement>(null);
   const interval = profile.autoUpdateHours ?? profile.updateIntervalHours ?? 24;
   return <section className={`card sub-card${active ? ' sub-hero' : ''}${editMode ? ' edit-mode' : ''}${dragging ? ' dragging' : ''}${dropTarget ? ' drop-target' : ''}`}
@@ -173,11 +175,18 @@ function ProfileCard({ profile, active, busy, nodeCount, refreshing, refreshErro
       <div className="sub-meta"><span className="sub-source" title={profileSource(profile)}>{profileSource(profile)}</span><span aria-hidden="true">·</span><span>{nodeCount} 个节点</span></div>
     </div>
     <QuotaCell info={profile.userinfo} />
-    {refreshError && <div className="sub-update-error" role="status"><IconAlert size={14} /><span>{refreshError}</span></div>}
+    {showError && refreshError && <Dialog labelledBy={errorTitle} onDismiss={() => setShowError(false)}>
+      <h2 id={errorTitle}>订阅更新失败</h2>
+      <DialogBody className="sub-error-detail">{refreshError}</DialogBody>
+      <div className="dialog-actions"><button type="button" className="btn" onClick={() => setShowError(false)}>关闭详情</button></div>
+    </Dialog>}
     <div className="sub-card-actions">
       <div className="sub-card-updated">
+        {refreshError && !refreshing ? <button type="button" className="sub-update-error" aria-label={'查看更新失败详情 ' + profile.name} title={refreshError}
+          aria-haspopup="dialog" onClick={() => setShowError(true)}><IconAlert size={14} /><span role="status">{refreshError}</span></button> : <>
         <span className="sub-update-time" title={`更新于 ${formatTime(profile.updatedAt)}`}>{refreshing ? '正在更新…' : `${formatTime(profile.updatedAt)} 更新`}</span>
         {active && <><span className="sub-update-separator" aria-hidden="true">·</span><span className="sub-update-interval" title={`${interval === 0 ? '自动更新已关闭' : `自动更新周期：每 ${interval} 小时`}${profile.sourceType !== 'file' && profile.useProxy ? ' · 经代理更新' : ''}`}>{interval === 0 ? '自动更新已关闭' : `每 ${interval} 小时`}</span></>}
+        </>}
       </div>
       <div className="sub-card-tools">
       <button type="button" className="icon-btn" aria-label={`更新订阅 ${profile.name}`} aria-busy={refreshing} title="更新订阅" disabled={busy || refreshing} onClick={onRefresh}>
