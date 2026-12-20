@@ -17,7 +17,7 @@ class LegalBundleTests(unittest.TestCase):
         (root / 'scripts/sub-store/upstream-lock.json').write_text('{"version":"2.44.16"}')
         for name in ('LICENSE', 'THIRD_PARTY_NOTICES.md', 'SOURCE_CODE.md', 'PROJECT_POLICY.md', 'PRIVACY.md'):
             (root / name).write_text(f'public text: {name}\n')
-        for name in ('mihomo.txt', 'sub-store.txt', 'node.txt', 'phosphor-icons.txt'):
+        for name in ('mihomo.txt', 'sub-store.txt', 'node.txt', 'phosphor-icons.txt', 'lucide.txt', 'apache-2.0.txt'):
             (root / 'licenses' / name).write_text(f'upstream license: {name}\n')
 
     def run_builder(self, root, *args):

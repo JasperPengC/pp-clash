@@ -616,7 +616,8 @@ def collect_cargo(app, tree, cache, stage, components):
     vendor = tree / 'dependencies/cargo/vendor'
     vendor.parent.mkdir(parents=True)
     environment = {'CARGO_HOME': os.environ.get('SOURCE_CARGO_HOME', str(cache / 'cargo')), 'CARGO_NET_GIT_FETCH_WITH_CLI': 'true'}
-    manifests = [app / 'src-tauri/Cargo.toml']
+    manifests = [app / 'src-tauri/Cargo.toml', app / 'crates/app-core/Cargo.toml',
+                 app / 'crates/desktop-gpui/Cargo.toml']
     native = app / 'scripts/sub-store/native-tests/Cargo.toml'
     if native.is_file():
         manifests.append(native)

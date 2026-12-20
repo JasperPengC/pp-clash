@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const DOCUMENTS = ['LICENSE', 'THIRD_PARTY_NOTICES.md', 'SOURCE_CODE.md', 'PROJECT_POLICY.md', 'PRIVACY.md'];
-const LICENSES = ['mihomo.txt', 'sub-store.txt', 'node.txt', 'phosphor-icons.txt'];
+const LICENSES = ['mihomo.txt', 'sub-store.txt', 'node.txt', 'phosphor-icons.txt', 'lucide.txt', 'apache-2.0.txt'];
 
 function readFile(root, relative) {
   const file = path.join(root, relative);
