@@ -12,7 +12,7 @@ export function groupLatencyTarget(group: string): string {
 }
 
 export function latencyTestQuery(target: string): string {
-  const params = new URLSearchParams({ url: target, timeout: '5000' });
+  const params = new URLSearchParams({ url: target, timeout: '3000' });
   if (target === GITHUB_LATENCY_URL) params.set('expected', '200');
   return params.toString();
 }

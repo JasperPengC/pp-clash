@@ -265,21 +265,21 @@ it('整组测速覆盖完整筛选结果，进度可取消并拒绝迟到结果'
   vi.mocked(api.mihomo).mockImplementation(async () => new Promise(resolve => pending.push(() => resolve({ delay: 777 }))));
   await render();
   await act(async () => host.querySelector<HTMLButtonElement>('.proxy-group-actions button')!.click());
-  expect(api.mihomo).toHaveBeenCalledTimes(3);
+  expect(api.mihomo).toHaveBeenCalledTimes(6);
   expect(host.querySelector('.proxy-measure-toast[role="status"]')?.textContent).toContain('0 / 100');
   expect(host.querySelector('.proxy-test-status')).toBeNull();
   await act(async () => { pending.splice(0).forEach(finish => finish()); });
-  expect(api.mihomo).toHaveBeenCalledTimes(6);
+  expect(api.mihomo).toHaveBeenCalledTimes(12);
   expect(rows()[0].textContent).not.toContain('777 ms');
   await act(async () => vi.advanceTimersByTimeAsync(200));
-  expect(host.querySelector('[role="status"]')?.textContent).toContain('3 / 100');
+  expect(host.querySelector('[role="status"]')?.textContent).toContain('6 / 100');
   expect(rows()[0].textContent).toContain('777 ms');
   await click('取消测速');
   await act(async () => { pending.splice(0).forEach(finish => finish()); });
-  expect(api.mihomo).toHaveBeenCalledTimes(6);
-  expect(rows()[3].textContent).not.toContain('777 ms');
+  expect(api.mihomo).toHaveBeenCalledTimes(12);
+  expect(rows()[6].textContent).not.toContain('777 ms');
   expect(host.querySelector('.proxy-measure-toast')).toBeNull();
-  expect(useApp.getState().notify).toHaveBeenCalledWith('info', '测速已取消 · 3 / 100');
+  expect(useApp.getState().notify).toHaveBeenCalledWith('info', '测速已取消 · 6 / 100');
 });
 
 it.each(['隐藏', '换订阅', '重连'] as const)('%s使测速失效，停止派发并拒绝旧结果', async change => {
@@ -291,7 +291,7 @@ it.each(['隐藏', '换订阅', '重连'] as const)('%s使测速失效，停止�
   if (change === '隐藏') await render(false);
   else await act(async () => useApp.setState(change === '换订阅' ? { activeId: 'new' } : { connectedAt: 2 }));
   await act(async () => { pending.splice(0).forEach(finish => finish()); });
-  expect(api.mihomo).toHaveBeenCalledTimes(3);
+  expect(api.mihomo).toHaveBeenCalledTimes(6);
   expect(host.textContent).not.toContain('777 ms');
   expect(useApp.getState().groups[0].nodes[0].delaysByTarget?.[DEFAULT_LATENCY_URL]).toBe(100);
 });

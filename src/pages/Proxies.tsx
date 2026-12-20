@@ -276,6 +276,8 @@ export function ProxiesPage({ active = true }: { active?: boolean } = {}) {
     setTesting(true);
     setTestingNodes(new Set(items.map(item => latencyKey(item.group, item.target, item.node))));
     batch.current = batchRunner.start(items, {
+      // 小分组保持低并发，大分组提高到 6 路。发生切换时调度器仍会限制新旧批次的总在途请求。
+      concurrency: items.length >= 20 ? 6 : 3,
       requestScope: JSON.stringify([session.activeId, session.connectedAt, session.runtimeConfigRevision]),
       isCurrent,
       measure: item => testDelay(item.node, item.target, { publish: false, isCurrent }),
@@ -303,6 +305,13 @@ export function ProxiesPage({ active = true }: { active?: boolean } = {}) {
           else if (update.progress.status === 'cancelled') notify('info', `测速已取消 · ${update.progress.completed} / ${update.progress.total}`);
         }
       },
+    });
+    const handle = batch.current;
+    void handle.done.then(() => {
+      if (epoch !== testEpoch.current) return;
+      testingLock.current = false;
+      setTesting(false);
+      setTestingNodes(new Set());
     });
   };
 

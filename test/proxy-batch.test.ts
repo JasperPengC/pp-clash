@@ -87,6 +87,20 @@ it('请求失败计入完成数，并只将对应目标标为失败', async () =
   expect(updates.at(-1)?.progress.completed).toBe(2);
 });
 
+it('测速批次可使用更高并发并受调度器上限约束', async () => {
+  const runner = createLatencyBatchRunner();
+  const pending: Array<(delay: number) => void> = [];
+  const measure = vi.fn(() => new Promise<number>(resolve => pending.push(resolve)));
+  const batch = runner.start(Array.from({ length: 20 }, (_, index) => target(`N${index}`)), {
+    concurrency: 6, measure, onUpdate: () => {},
+  });
+  expect(measure).toHaveBeenCalledTimes(6);
+  pending.splice(0).forEach(resolve => resolve(25)); await tick();
+  expect(measure).toHaveBeenCalledTimes(12);
+  batch.cancel(true);
+  expect(await batch.done).toBeUndefined();
+});
+
 it('批量测速延迟到统一发布时才更新store，单节点旧调用仍立即发布', async () => {
   vi.mocked(api.mihomo).mockResolvedValue({ delay: 42 });
   const before = useApp.getState().groups;
