@@ -17,6 +17,30 @@
 
 项目采用 [AGPL-3.0-only](LICENSE)，第三方组件使用各自的许可证。
 
+## 原生桌面开发
+
+在现有前端和 Tauri 构建环境中安装 Rust 1.100.0（可用 `rustup toolchain install 1.100.0`），执行 `npm ci`。原生界面使用 `crates/desktop-gpui`，调度与消息类型在 `crates/app-core`。可用 `PPCLASH_GPUI_TOOLCHAIN` 指定本机兼容工具链。
+
+- `npm run app` 构建 GPUI 并启动桌面宿主。发布程序带 `--classic` 可直接打开原有窗口。组合订阅、WebDAV 和其他高级编辑可从原生页的管理入口打开兼容窗口。
+- `npm run desktop:test` 运行核心及窗口模型单元测试。`npm run desktop:smoke` 使用临时数据目录、本机模拟控制器和虚构订阅检查备份恢复、会话隔离、2,000 个节点测速、关窗和重新打开。此命令生成的测试前端仅供调试，发布时需重新构建前端。
+- Windows 上执行 `npm run bundle -- --bundles nsis` 会编译两个进程并包含同目录的 `ppclash-desktop.exe`。直接调用 `tauri build` 会跳过原生界面的构建和打包。
+
+主窗口通过继承的标准管道与宿主通信，现有数据目录、迁移逻辑、备份和配置事务由宿主统一管理。Ctrl K 打开命令面板，Ctrl B 折叠侧栏，Ctrl F 在当前列表查找。macOS 对应 Command。扩展中心登记内置功能，Sub-Store 继续由宿主管理独立进程。扩展的侧栏偏好只保存在本机界面存储中。
+
+### 界面回归
+
+在「设置与备份 → 界面显示」切换标准、较大、大。三档文字沿用 `src/styles/tokens.css` 的九类字号。修改时同步检查小窗里的订阅配额、错误按钮和节点名称。
+
+```sh
+cargo +1.100.0 build --locked --manifest-path crates/desktop-gpui/Cargo.toml --features visual-test --target-dir crates/desktop-gpui/target
+node scripts/preview-gpui.mjs --larger
+node scripts/preview-gpui.mjs --compact --dark --simple
+```
+
+预览使用虚构数据，截图写入 `.cache/` 并覆盖同名图片。默认标准字号，`--larger` 为较大，`--large` 为大。`--compact` 使用 840 × 580 窗口和大字号，`--simple` 隐藏进阶入口。
+
+Windows 运行 `python scripts/test-window-chrome.py` 可操作独立的调试窗口，检查三档文字、主题、订阅编辑、子组导航和标题栏按钮。使用上面的截图构建时可添加 `--capture` 保存编辑器截图。验证打包产物时可将解包后的 `ppclash-desktop.exe` 路径作为唯一参数。
+
 ## 发版流程
 
 1. 确认各处应用版本一致，运行 `bash scripts/ci.sh preflight`，将发版改动合并到 `main`。
